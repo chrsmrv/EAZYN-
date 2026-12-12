@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EaZyn — Sistem Perizinan & Pencatatan Kedisiplinan Siswa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ======================== 1. SPLASH SCREEN ======================== -->
+  <section id="view-splash" class="screen screen--splash active" aria-label="Splash Screen">
+    <div class="splash-card">
+      <div class="splash-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="56" height="56" fill="none">
+          <rect x="6" y="8" width="52" height="48" rx="14" fill="#4F724E" />
+          <path d="M20 24h24M20 33h18M20 42h12" stroke="#FAF6EC" stroke-width="3.5" stroke-linecap="round" />
+          <circle cx="46" cy="42" r="7" fill="#E6B84D" />
+          <path d="M43 42l2 2 4-4" stroke="#2E2019" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <p class="splash-kicker">Sistem Perizinan &amp; Kedisiplinan Sekolah</p>
+      <h1 class="splash-title">EaZyn</h1>
+      <p class="splash-subtitle">
+        Administrasi izin keluar kelas, izin keluar sekolah, keterlambatan, dan catatan pelanggaran berbasis peran yang cepat, tertib, dan terdokumentasi.
+      </p>
+      <div class="splash-badges" aria-label="Kode Warna Surat">
+        <span class="pill pill--kuning">Kuning · Perizinan Biasa</span>
+        <span class="pill pill--biru">Biru · Keluar Sekolah</span>
+        <span class="pill pill--hijau">Hijau · Keterlambatan</span>
+        <span class="pill pill--merah">Merah · Pelanggaran</span>
+      </div>
+      <div class="splash-actions">
+        <button id="btn-splash-enter" class="btn btn--primary btn--lg">Masuk ke Portal</button>
+      </div>
+      <p class="splash-footer">Kelas Minat 12 Informatika 1 · Prototipe Web Interaktif</p>
+    </div>
+  </section>
+
+  <!-- ======================== 2. LOGIN PAGE ======================== -->
+  <section id="view-login" class="screen screen--login" aria-label="Halaman Login">
+    <div class="login-layout">
+      <div class="login-brand-panel">
+        <div class="brand-lockup">
+          <div class="brand-icon" aria-hidden="true">E</div>
+          <div>
+            <h2 class="brand-name">EaZyn</h2>
+            <p class="brand-desc">Perizinan &amp; Kedisiplinan Siswa</p>
+          </div>
+        </div>
+        <h1 class="login-hero-title">Satu portal tertib untuk seluruh warga sekolah.</h1>
+        <p class="login-hero-text">
+          Setiap akun masuk sesuai peran masing-masing. Pengajuan izin, persetujuan berjenjang, penandaan kedisiplinan, hingga verifikasi bukti aktivitas tercatat rapi dalam satu alur.
+        </p>
+        <div class="login-legend">
+          <h3>Panduan Kode Surat</h3>
+          <ul>
+            <li><span class="dot dot--kuning"></span><strong>Kuning:</strong> Perizinan Biasa (Keluar Kelas, Beda Seragam, Lainnya)</li>
+            <li><span class="dot dot--biru"></span><strong>Biru:</strong> Izin Keluar Sekolah (Persetujuan Struktural)</li>
+            <li><span class="dot dot--hijau"></span><strong>Hijau:</strong> Keterlambatan (Ditandai Sudah Diketahui)</li>
+            <li><span class="dot dot--merah"></span><strong>Merah:</strong> Catatan Pelanggaran (Ditandai Sudah Diketahui)</li>
+          </ul>
+        </div>
+        <button id="btn-back-splash" class="btn btn--ghost btn--sm">← Lihat Splash Screen</button>
+      </div>
+
+      <div class="login-form-panel">
+        <div class="card card--elevated">
+          <div class="card__header">
+            <h2>Masuk ke Akun</h2>
+            <p class="muted">Gunakan NIS/Email sekolah dan kata sandi, atau pilih simulasi peran di bawah untuk pengujian cepat.</p>
+          </div>
+
+          <form id="login-form" class="form-stack">
+            <div class="form-group">
+              <label for="login-identity">NIS / Email Sekolah</label>
+              <input id="login-identity" type="text" value="2425026@sekolah.sch.id" placeholder="Contoh: 2425026@sekolah.sch.id" required />
+            </div>
+            <div class="form-group">
+              <label for="login-password">Kata Sandi</label>
+              <input id="login-password" type="password" value="••••••••" placeholder="Masukkan kata sandi" required />
+            </div>
+            <div class="form-group">
+              <label for="login-role-select">Masuk Sebagai Role (Simulasi)</label>
+              <select id="login-role-select">
+                <option value="siswa">Siswa — Christoff Marvell Renato (12.3)</option>
+                <option value="guru_piket">Guru Piket — Ibu Ratna Sari, S.Pd.</option>
+                <option value="guru_mapel">Guru Mapel — Pak Budi Santoso, M.Pd.</option>
+                <option value="guru_kesiswaan">Guru Kesiswaan — Ibu Dewi Lestari, S.Pd.</option>
+                <option value="struktural">Struktural — Bpk. Hendra Wijaya, M.M.</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn--primary btn--block">Masuk</button>
+          </form>
+
+          <div class="divider"><span>Atau Uji Cepat Per Role</span></div>
+
+          <div class="quick-roles" aria-label="Simulasi Login Cepat Per Role">
+            <button type="button" class="quick-role-btn" data-role="siswa">
+              <span class="quick-role-title">Siswa</span>
+              <span class="quick-role-sub">Ajukan 4 surat &amp; kirim bukti</span>
+            </button>
+            <button type="button" class="quick-role-btn" data-role="guru_piket">
+              <span class="quick-role-title">Guru Piket</span>
+              <span class="quick-role-sub">Proses Kuning &amp; Hijau</span>
+            </button>
+            <button type="button" class="quick-role-btn" data-role="guru_mapel">
+              <span class="quick-role-title">Guru Mapel</span>
+              <span class="quick-role-sub">Setujui Keluar Kelas</span>
+            </button>
+            <button type="button" class="quick-role-btn" data-role="guru_kesiswaan">
+              <span class="quick-role-title">Guru Kesiswaan</span>
+              <span class="quick-role-sub">Proses Merah &amp; Hijau</span>
+            </button>
+            <button type="button" class="quick-role-btn" data-role="struktural">
+              <span class="quick-role-title">Struktural</span>
+              <span class="quick-role-sub">Wewenang penuh &amp; Biru</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== 3. MAIN APP SHELL ======================== -->
+  <div id="app-shell" class="app-shell" hidden>
+    <!-- Top Bar with Role Switcher -->
+    <header class="topbar">
+      <div class="topbar__left">
+        <button id="btn-mobile-menu" class="icon-btn mobile-only" aria-label="Buka Menu">☰</button>
+        <div class="topbar__brand">
+          <span class="brand-badge">E</span>
+          <div>
+            <strong>EaZyn</strong>
+            <span class="topbar__sub">Sistem Perizinan &amp; Kedisiplinan</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar__right">
+        <div class="role-switcher" title="Simulasi ganti akun berdasarkan role">
+          <label for="global-role-switcher" class="role-switcher__label">Simulasi Role:</label>
+          <select id="global-role-switcher" class="role-switcher__select">
+            <option value="siswa">Siswa (Christoff Marvell)</option>
+            <option value="guru_piket">Guru Piket (Ibu Ratna Sari)</option>
+            <option value="guru_mapel">Guru Mapel (Pak Budi Santoso)</option>
+            <option value="guru_kesiswaan">Guru Kesiswaan (Ibu Dewi Lestari)</option>
+            <option value="struktural">Struktural (Bpk. Hendra Wijaya)</option>
+          </select>
+        </div>
+        <button id="btn-topbar-profile" class="user-chip" type="button">
+          <span id="topbar-avatar" class="avatar">CM</span>
+          <span class="user-chip__meta">
+            <strong id="topbar-name">Christoff Marvell</strong>
+            <small id="topbar-role">Siswa · 12.3</small>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <!-- Sidebar Navigation -->
+      <aside id="sidebar" class="sidebar" aria-label="Navigasi Utama">
+        <nav id="sidebar-nav" class="sidebar__nav"></nav>
+        <div class="sidebar__footer">
+          <button id="btn-logout" class="btn btn--outline btn--block" type="button">Log Out</button>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main id="main-content" class="main-content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
