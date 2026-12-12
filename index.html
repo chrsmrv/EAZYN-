@@ -21,10 +21,10 @@
           <path d="M43 42l2 2 4-4" stroke="#2E2019" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </div>
-      <p class="splash-kicker">Sistem Perizinan &amp; Kedisiplinan Sekolah</p>
+      <p class="splash-kicker">Sistem Perizinan &amp; Kedisiplinan</p>
       <h1 class="splash-title">EaZyn</h1>
       <p class="splash-subtitle">
-        Administrasi izin keluar kelas, izin keluar sekolah, keterlambatan, dan catatan pelanggaran berbasis peran yang cepat, tertib, dan terdokumentasi.
+        Kelola izin keluar kelas, izin keluar sekolah, keterlambatan, dan catatan pelanggaran dalam satu portal.
       </p>
       <div class="splash-badges" aria-label="Kode Warna Surat">
         <span class="pill pill--kuning">Kuning · Perizinan Biasa</span>
@@ -33,9 +33,9 @@
         <span class="pill pill--merah">Merah · Pelanggaran</span>
       </div>
       <div class="splash-actions">
-        <button id="btn-splash-enter" class="btn btn--primary btn--lg">Masuk ke Portal</button>
+        <button id="btn-splash-enter" class="btn btn--primary btn--lg">Masuk</button>
       </div>
-      <p class="splash-footer">Kelas Minat 12 Informatika 1 · Prototipe Web Interaktif</p>
+      <p class="splash-footer">Kelas Minat 12 Informatika 1</p>
     </div>
   </section>
 
@@ -50,27 +50,24 @@
             <p class="brand-desc">Perizinan &amp; Kedisiplinan Siswa</p>
           </div>
         </div>
-        <h1 class="login-hero-title">Satu portal tertib untuk seluruh warga sekolah.</h1>
-        <p class="login-hero-text">
-          Setiap akun masuk sesuai peran masing-masing. Pengajuan izin, persetujuan berjenjang, penandaan kedisiplinan, hingga verifikasi bukti aktivitas tercatat rapi dalam satu alur.
-        </p>
+        <h1 class="login-hero-title">Portal perizinan &amp; kedisiplinan sekolah.</h1>
         <div class="login-legend">
-          <h3>Panduan Kode Surat</h3>
+          <h3>Kode Surat</h3>
           <ul>
-            <li><span class="dot dot--kuning"></span><strong>Kuning:</strong> Perizinan Biasa (Keluar Kelas, Beda Seragam, Lainnya)</li>
-            <li><span class="dot dot--biru"></span><strong>Biru:</strong> Izin Keluar Sekolah (Persetujuan Struktural)</li>
-            <li><span class="dot dot--hijau"></span><strong>Hijau:</strong> Keterlambatan (Ditandai Sudah Diketahui)</li>
-            <li><span class="dot dot--merah"></span><strong>Merah:</strong> Catatan Pelanggaran (Ditandai Sudah Diketahui)</li>
+            <li><span class="dot dot--kuning"></span><strong>Kuning:</strong> Perizinan Biasa</li>
+            <li><span class="dot dot--biru"></span><strong>Biru:</strong> Izin Keluar Sekolah</li>
+            <li><span class="dot dot--hijau"></span><strong>Hijau:</strong> Keterlambatan</li>
+            <li><span class="dot dot--merah"></span><strong>Merah:</strong> Catatan Pelanggaran</li>
           </ul>
         </div>
-        <button id="btn-back-splash" class="btn btn--ghost btn--sm">← Lihat Splash Screen</button>
+        <button id="btn-back-splash" class="btn btn--ghost btn--sm">← Kembali</button>
       </div>
 
       <div class="login-form-panel">
         <div class="card card--elevated">
           <div class="card__header">
-            <h2>Masuk ke Akun</h2>
-            <p class="muted">Gunakan NIS/Email sekolah dan kata sandi, atau pilih simulasi peran di bawah untuk pengujian cepat.</p>
+            <h2>Masuk</h2>
+            <p class="muted">Masukkan NIS/Email sekolah dan kata sandi.</p>
           </div>
 
           <form id="login-form" class="form-stack">
@@ -83,7 +80,7 @@
               <input id="login-password" type="password" value="••••••••" placeholder="Masukkan kata sandi" required />
             </div>
             <div class="form-group">
-              <label for="login-role-select">Masuk Sebagai Role (Simulasi)</label>
+              <label for="login-role-select">Peran Akun</label>
               <select id="login-role-select">
                 <option value="siswa">Siswa — Christoff Marvell Renato (12.3)</option>
                 <option value="guru_piket">Guru Piket — Ibu Ratna Sari, S.Pd.</option>
@@ -95,28 +92,28 @@
             <button type="submit" class="btn btn--primary btn--block">Masuk</button>
           </form>
 
-          <div class="divider"><span>Atau Uji Cepat Per Role</span></div>
+          <div class="divider"><span>Masuk Cepat</span></div>
 
-          <div class="quick-roles" aria-label="Simulasi Login Cepat Per Role">
+          <div class="quick-roles" aria-label="Masuk Cepat Per Role">
             <button type="button" class="quick-role-btn" data-role="siswa">
               <span class="quick-role-title">Siswa</span>
-              <span class="quick-role-sub">Ajukan 4 surat &amp; kirim bukti</span>
+              <span class="quick-role-sub">Ajukan izin &amp; bukti</span>
             </button>
             <button type="button" class="quick-role-btn" data-role="guru_piket">
               <span class="quick-role-title">Guru Piket</span>
-              <span class="quick-role-sub">Proses Kuning &amp; Hijau</span>
+              <span class="quick-role-sub">Kuning &amp; Hijau</span>
             </button>
             <button type="button" class="quick-role-btn" data-role="guru_mapel">
               <span class="quick-role-title">Guru Mapel</span>
-              <span class="quick-role-sub">Setujui Keluar Kelas</span>
+              <span class="quick-role-sub">Izin Keluar Kelas</span>
             </button>
             <button type="button" class="quick-role-btn" data-role="guru_kesiswaan">
               <span class="quick-role-title">Guru Kesiswaan</span>
-              <span class="quick-role-sub">Proses Merah &amp; Hijau</span>
+              <span class="quick-role-sub">Merah &amp; Hijau</span>
             </button>
             <button type="button" class="quick-role-btn" data-role="struktural">
               <span class="quick-role-title">Struktural</span>
-              <span class="quick-role-sub">Wewenang penuh &amp; Biru</span>
+              <span class="quick-role-sub">Semua izin &amp; Biru</span>
             </button>
           </div>
         </div>
@@ -140,8 +137,8 @@
       </div>
 
       <div class="topbar__right">
-        <div class="role-switcher" title="Simulasi ganti akun berdasarkan role">
-          <label for="global-role-switcher" class="role-switcher__label">Simulasi Role:</label>
+        <div class="role-switcher" title="Ganti akun">
+          <label for="global-role-switcher" class="role-switcher__label">Akun:</label>
           <select id="global-role-switcher" class="role-switcher__select">
             <option value="siswa">Siswa (Christoff Marvell)</option>
             <option value="guru_piket">Guru Piket (Ibu Ratna Sari)</option>

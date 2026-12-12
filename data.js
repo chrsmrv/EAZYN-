@@ -70,32 +70,32 @@ window.EAZYN_DATA = {
       name: 'Kuning · Perizinan Biasa',
       shortName: 'Perizinan Biasa',
       badge: 'Kuning',
-      desc: 'Keluar Kelas, Beda Seragam, atau keperluan lain di lingkungan sekolah.',
-      workflowNote: 'Membutuhkan persetujuan (Setuju/Tolak) dan wajib mengirim bukti hasil aktivitas.'
+      desc: 'Keluar Kelas, Beda Seragam, atau Lainnya.',
+      workflowNote: 'Butuh persetujuan & bukti hasil.'
     },
     biru: {
       key: 'biru',
       name: 'Biru · Izin Keluar Sekolah',
       shortName: 'Izin Keluar Sekolah',
       badge: 'Biru',
-      desc: 'Meninggalkan area sekolah sebelum jam pulang resmi berakhir.',
-      workflowNote: 'Membutuhkan persetujuan Struktural dan wajib mengirim bukti hasil aktivitas.'
+      desc: 'Meninggalkan sekolah sebelum jam pulang.',
+      workflowNote: 'Butuh persetujuan Struktural & bukti hasil.'
     },
     hijau: {
       key: 'hijau',
       name: 'Hijau · Keterlambatan',
       shortName: 'Keterlambatan',
       badge: 'Hijau',
-      desc: 'Pencatatan kehadiran terlambat masuk gerbang atau kelas.',
-      workflowNote: 'Langsung masuk antrean untuk ditandai "Sudah Diketahui" oleh Guru Piket / Kesiswaan.'
+      desc: 'Pencatatan datang terlambat.',
+      workflowNote: 'Ditandai "Sudah Diketahui".'
     },
     merah: {
       key: 'merah',
       name: 'Merah · Catatan Pelanggaran',
       shortName: 'Catatan Pelanggaran',
       badge: 'Merah',
-      desc: 'Pelaporan pelanggaran tata tertib sekolah untuk pencatatan resmi.',
-      workflowNote: 'Langsung masuk antrean untuk ditandai "Sudah Diketahui" oleh Guru Kesiswaan / Struktural.'
+      desc: 'Pencatatan pelanggaran tata tertib.',
+      workflowNote: 'Ditandai "Sudah Diketahui".'
     }
   },
 

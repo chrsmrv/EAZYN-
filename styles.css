@@ -861,6 +861,100 @@ tr:hover td {
   background: rgba(232, 220, 198, 0.25);
 }
 
+/* Letter Bubble List (1 Surat = 1 Bubble) */
+.bubble-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.letter-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.2rem;
+  background: var(--bg-cream);
+  border: 1.5px solid var(--border-earthy);
+  border-left-width: 6px;
+  border-radius: 16px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.letter-bubble__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+
+.letter-bubble__drawer {
+  border-top: 1px solid var(--border-earthy);
+  padding-top: 0.9rem;
+  margin-top: 0.15rem;
+}
+
+.letter-bubble:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--brown-600);
+}
+
+.letter-bubble--kuning { border-left-color: var(--kuning-accent); }
+.letter-bubble--biru { border-left-color: var(--biru-accent); }
+.letter-bubble--hijau { border-left-color: var(--hijau-accent); }
+.letter-bubble--merah { border-left-color: var(--merah-accent); }
+
+.letter-bubble__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.letter-bubble__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.letter-bubble__code {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--brown-600);
+}
+
+.letter-bubble__title {
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--brown-900);
+}
+
+.letter-bubble__meta {
+  font-size: 0.83rem;
+  color: var(--brown-600);
+}
+
+.letter-bubble__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .letter-bubble__row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .letter-bubble__actions {
+    width: 100%;
+  }
+}
+
 /* Filters */
 .filter-bar {
   display: flex;

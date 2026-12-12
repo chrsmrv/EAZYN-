@@ -8,6 +8,8 @@
     records: JSON.parse(JSON.stringify(DATA.initialRecords)),
     selectedLetterType: 'kuning',
     selectedRecordId: 'EZ-2026-0101',
+    expandedRecordId: null,
+    riwayatFilter: 'all',
     filters: {
       letterType: 'all',
       status: 'all',
@@ -152,7 +154,10 @@
 
   function navigateTo(page, opts = {}) {
     if (opts.letterType) state.selectedLetterType = opts.letterType;
-    if (opts.recordId) state.selectedRecordId = opts.recordId;
+    if (opts.recordId) {
+      state.selectedRecordId = opts.recordId;
+      state.expandedRecordId = opts.recordId;
+    }
     state.showRejectBox = false;
     state.currentPage = page;
     sidebar.classList.remove('open');
@@ -178,19 +183,20 @@
     let items = [];
 
     if (roleId === 'siswa') {
-      const needProofCount = state.records.filter(
-        (r) => isRecordRelevantToRole(r, 'siswa') && r.status === 'Disetujui - Menunggu Bukti'
-      ).length;
-      const waitingCount = state.records.filter(
-        (r) => isRecordRelevantToRole(r, 'siswa') && (r.status === 'Menunggu Persetujuan' || r.status === 'Menunggu Diketahui')
+      const activeCount = state.records.filter(
+        (r) =>
+          isRecordRelevantToRole(r, 'siswa') &&
+          (r.status === 'Menunggu Persetujuan' ||
+            r.status === 'Menunggu Diketahui' ||
+            r.status === 'Disetujui - Menunggu Bukti' ||
+            r.status === 'Bukti Dikirim - Menunggu Verifikasi')
       ).length;
 
       items = [
-        { id: 'main', label: 'Beranda (Main Page)' },
-        { id: 'permission', label: 'Ajukan Surat (Permission)' },
-        { id: 'waiting', label: 'Status Proses', badge: waitingCount || null },
-        { id: 'submit_proof', label: 'Kirim Bukti Hasil', badge: needProofCount || null },
-        { id: 'profile', label: 'Profil Akun' }
+        { id: 'main', label: 'Beranda' },
+        { id: 'permission', label: 'Ajukan Surat' },
+        { id: 'riwayat', label: 'Riwayat Surat', badge: activeCount || null },
+        { id: 'profile', label: 'Profil' }
       ];
     } else {
       const pendingActionCount = state.records.filter((r) => needsActionFromRole(r, roleId)).length;
@@ -199,13 +205,13 @@
       ).length;
 
       items = [
-        { id: 'main', label: 'Beranda Role' },
-        { id: 'permission', label: 'Antrean Perizinan', badge: pendingActionCount || null },
-        { id: 'approval', label: 'Panel Aksi / Approval' },
+        { id: 'main', label: 'Beranda' },
+        { id: 'antrean', label: 'Antrean Surat', badge: pendingActionCount || null },
         ...(roleId !== 'guru_kesiswaan'
           ? [{ id: 'proof_review', label: 'Verifikasi Bukti', badge: pendingProofCount || null }]
           : []),
-        { id: 'profile', label: 'Profil Akun' }
+        { id: 'riwayat_guru', label: 'Riwayat Surat' },
+        { id: 'profile', label: 'Profil' }
       ];
     }
 
@@ -235,13 +241,12 @@
     if (roleId === 'siswa') {
       if (state.currentPage === 'main') renderSiswaMain();
       else if (state.currentPage === 'permission') renderSiswaPermission();
-      else if (state.currentPage === 'waiting') renderSiswaWaiting();
-      else if (state.currentPage === 'submit_proof') renderSiswaSubmitProof();
+      else if (state.currentPage === 'riwayat') renderSiswaRiwayat();
     } else {
       if (state.currentPage === 'main') renderStaffMain();
-      else if (state.currentPage === 'permission') renderStaffQueue();
-      else if (state.currentPage === 'approval') renderStaffApproval();
+      else if (state.currentPage === 'antrean') renderStaffAntrean();
       else if (state.currentPage === 'proof_review') renderStaffProofReview();
+      else if (state.currentPage === 'riwayat_guru') renderStaffRiwayat();
     }
   }
 
@@ -255,10 +260,9 @@
     mainContent.innerHTML = `
       <div class="page-header">
         <div>
-          <h1>Selamat datang, ${escapeHtml(DATA.roles.siswa.shortName)}</h1>
-          <p class="muted">Pilih jenis surat di bawah untuk membuat pengajuan atau pantau status perizinan aktif Anda.</p>
+          <h1>Halo, ${escapeHtml(DATA.roles.siswa.shortName)}</h1>
+          <p class="muted">Pilih jenis surat untuk membuat pengajuan.</p>
         </div>
-        <button class="btn btn--primary" id="btn-siswa-quick-new">+ Buat Pengajuan Baru</button>
       </div>
 
       <section aria-label="Pilihan 4 Kartu Surat">
@@ -273,7 +277,7 @@
                   <h3>${lt.shortName}</h3>
                   <p>${lt.desc}</p>
                 </div>
-                <span class="letter-card__cta">Ajukan Surat ${lt.badge} →</span>
+                <span class="letter-card__cta">Ajukan →</span>
               </button>
             `;
             })
@@ -285,72 +289,57 @@
         <div class="stat-card">
           <div class="stat-card__label">Menunggu Proses</div>
           <div class="stat-card__value">${waitingCount}</div>
-          <div class="stat-card__hint">Menunggu persetujuan atau penandaan</div>
         </div>
         <div class="stat-card">
           <div class="stat-card__label">Perlu Kirim Bukti</div>
           <div class="stat-card__value">${needProofCount}</div>
-          <div class="stat-card__hint">Segera unggah sebelum tenggat waktu</div>
         </div>
         <div class="stat-card">
-          <div class="stat-card__label">Selesai / Tercatat</div>
+          <div class="stat-card__label">Selesai</div>
           <div class="stat-card__value">${doneCount}</div>
-          <div class="stat-card__hint">Sudah diketahui atau bukti valid</div>
         </div>
       </div>
 
       <div class="card">
-        <div class="card__header">
-          <h2>Riwayat &amp; Status Izin Pribadi</h2>
-          <p class="muted">Klik aksi pada baris untuk melihat progres persetujuan atau mengunggah bukti hasil aktivitas.</p>
+        <div class="card__header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <h2 style="margin:0;">Riwayat Surat Terbaru</h2>
+          <button class="btn btn--secondary btn--sm" id="btn-siswa-all-riwayat">Lihat Semua →</button>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Kode</th>
-                <th>Jenis Surat</th>
-                <th>Keperluan / Keterangan</th>
-                <th>Waktu</th>
-                <th>Status</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${myRecords
-                .map(
-                  (r) => `
-                <tr>
-                  <td><strong>${r.id}</strong></td>
-                  <td>${getLetterPill(r.letterType)}</td>
-                  <td>
-                    <strong>${escapeHtml(r.subType)}</strong><br />
-                    <span class="muted">${escapeHtml(r.title)}</span>
-                  </td>
-                  <td>${escapeHtml(r.createdAt)}</td>
-                  <td>${getStatusPill(r.status)}</td>
-                  <td>
-                    <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-                      <button class="btn btn--secondary btn--sm" data-action="view-wait" data-id="${r.id}">Status</button>
-                      ${
-                        r.status === 'Disetujui - Menunggu Bukti'
-                          ? `<button class="btn btn--primary btn--sm" data-action="go-proof" data-id="${r.id}">Kirim Bukti</button>`
-                          : ''
-                      }
-                    </div>
-                  </td>
-                </tr>
-              `
-                )
-                .join('')}
-            </tbody>
-          </table>
+        <div class="bubble-list">
+          ${myRecords
+            .map(
+              (r) => `
+            <div class="letter-bubble letter-bubble--${r.letterType}">
+              <div class="letter-bubble__row">
+                <div class="letter-bubble__body">
+                  <div class="letter-bubble__top">
+                    <span class="letter-bubble__code">${r.id}</span>
+                    ${getLetterPill(r.letterType)}
+                    ${getStatusPill(r.status)}
+                  </div>
+                  <div class="letter-bubble__title">${escapeHtml(r.title)}</div>
+                  <div class="letter-bubble__meta">${escapeHtml(r.subType)} · ${escapeHtml(r.createdAt)}</div>
+                </div>
+                <div class="letter-bubble__actions">
+                  <button class="btn btn--secondary btn--sm" data-action="view-riwayat" data-id="${r.id}">Status</button>
+                  ${
+                    r.status === 'Disetujui - Menunggu Bukti'
+                      ? `<button class="btn btn--primary btn--sm" data-action="go-proof" data-id="${r.id}">Kirim Bukti</button>`
+                      : ''
+                  }
+                </div>
+              </div>
+            </div>
+          `
+            )
+            .join('')}
         </div>
       </div>
     `;
 
-    document.getElementById('btn-siswa-quick-new').addEventListener('click', () => {
-      navigateTo('permission', { letterType: 'kuning' });
+    document.getElementById('btn-siswa-all-riwayat').addEventListener('click', () => {
+      state.expandedRecordId = null;
+      navigateTo('riwayat');
     });
 
     mainContent.querySelectorAll('.letter-card').forEach((card) => {
@@ -359,12 +348,12 @@
       });
     });
 
-    mainContent.querySelectorAll('[data-action="view-wait"]').forEach((btn) => {
-      btn.addEventListener('click', () => navigateTo('waiting', { recordId: btn.dataset.id }));
+    mainContent.querySelectorAll('[data-action="view-riwayat"]').forEach((btn) => {
+      btn.addEventListener('click', () => navigateTo('riwayat', { recordId: btn.dataset.id }));
     });
 
     mainContent.querySelectorAll('[data-action="go-proof"]').forEach((btn) => {
-      btn.addEventListener('click', () => navigateTo('submit_proof', { recordId: btn.dataset.id }));
+      btn.addEventListener('click', () => navigateTo('riwayat', { recordId: btn.dataset.id }));
     });
   }
 
@@ -376,10 +365,10 @@
     mainContent.innerHTML = `
       <div class="page-header">
         <div>
-          <h1>Formulir Pengajuan Surat</h1>
-          <p class="muted">Isi data sesuai jenis surat yang dipilih. Kolom menyesuaikan aturan alur kerja secara otomatis.</p>
+          <h1>Ajukan Surat</h1>
+          <p class="muted">Lengkapi formulir sesuai jenis surat.</p>
         </div>
-        <button class="btn btn--outline" id="btn-back-main">← Kembali ke Beranda</button>
+        <button class="btn btn--outline" id="btn-back-main">← Kembali</button>
       </div>
 
       <div class="tabs" role="tablist" aria-label="Pilih Jenis Surat">
@@ -617,95 +606,246 @@
 
     state.records.unshift(newRecord);
     state.selectedRecordId = newId;
+    state.expandedRecordId = newId;
     showToast(`Pengajuan ${newId} berhasil dikirim.`);
-    navigateTo('waiting', { recordId: newId });
+    navigateTo('riwayat', { recordId: newId });
   }
 
-  function renderSiswaWaiting() {
+  function renderSiswaRiwayat() {
     const myRecords = state.records.filter((r) => isRecordRelevantToRole(r, 'siswa'));
-    const record = myRecords.find((r) => r.id === state.selectedRecordId) || myRecords[0];
+    const f = state.riwayatFilter;
 
-    if (!record) {
-      mainContent.innerHTML = `<div class="card"><p>Belum ada pengajuan.</p></div>`;
-      return;
-    }
+    const filtered = myRecords.filter((r) => {
+      if (f === 'proses') {
+        return r.status === 'Menunggu Persetujuan' || r.status === 'Menunggu Diketahui';
+      }
+      if (f === 'validasi') {
+        return r.status === 'Disetujui - Menunggu Bukti' || r.status === 'Bukti Dikirim - Menunggu Verifikasi';
+      }
+      if (f === 'selesai') {
+        return (
+          r.status === 'Sudah Diketahui' ||
+          r.status === 'Terverifikasi (Valid)' ||
+          r.status === 'Ditolak' ||
+          r.status === 'Bukti Tidak Valid'
+        );
+      }
+      return true;
+    });
 
     mainContent.innerHTML = `
       <div class="page-header">
         <div>
-          <h1>Waiting For Approval &amp; Status Proses</h1>
-          <p class="muted">Pantau alur persetujuan atau penandaan surat Anda secara real-time.</p>
+          <h1>Riwayat Surat</h1>
+          <p class="muted">Semua surat yang sedang diproses, menunggu validasi/bukti, dan sudah selesai.</p>
         </div>
-        <div class="form-group" style="min-width:260px;">
-          <select id="select-waiting-record">
-            ${myRecords
-              .map(
-                (r) =>
-                  `<option value="${r.id}" ${r.id === record.id ? 'selected' : ''}>${r.id} · ${r.subType} (${r.status})</option>`
-              )
-              .join('')}
-          </select>
-        </div>
+        <button class="btn btn--outline" id="btn-riwayat-back">← Beranda</button>
       </div>
 
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
-          <div>
-            ${getLetterPill(record.letterType)}
-            <h2 style="margin-top:0.5rem;">${escapeHtml(record.title)}</h2>
-            <p class="muted">Kode: <strong>${record.id}</strong> · Diajukan: ${escapeHtml(record.createdAt)}</p>
-          </div>
-          <div>${getStatusPill(record.status)}</div>
-        </div>
+      <div class="tabs" role="tablist" aria-label="Filter Riwayat Surat">
+        <button type="button" class="tab-btn ${f === 'all' ? 'active' : ''}" data-riwayat-filter="all">Semua (${myRecords.length})</button>
+        <button type="button" class="tab-btn ${f === 'proses' ? 'active' : ''}" data-riwayat-filter="proses">Sedang Diproses</button>
+        <button type="button" class="tab-btn ${f === 'validasi' ? 'active' : ''}" data-riwayat-filter="validasi">Bukti &amp; Validasi</button>
+        <button type="button" class="tab-btn ${f === 'selesai' ? 'active' : ''}" data-riwayat-filter="selesai">Diterima / Selesai</button>
+      </div>
 
-        <div class="detail-grid">
-          <div class="detail-item"><small>Sub-Jenis</small><strong>${escapeHtml(record.subType)}</strong></div>
-          <div class="detail-item"><small>Waktu / Durasi</small><strong>${escapeHtml(record.timeRange)}</strong></div>
-          <div class="detail-item"><small>Alasan / Keterangan</small><strong>${escapeHtml(record.reason)}</strong></div>
-          <div class="detail-item"><small>Tenggat Bukti Hasil</small><strong>${escapeHtml(record.deadline)}</strong></div>
-        </div>
-
+      <div class="bubble-list">
         ${
-          record.autoSchedule
-            ? `<div class="callout" style="margin-bottom:1rem;">
-                <strong>Jadwal Terkait:</strong> ${escapeHtml(record.autoSchedule.subject)} · Guru Mapel: ${escapeHtml(record.autoSchedule.teacher)}
-              </div>`
-            : ''
+          filtered.length === 0
+            ? `<div class="card"><p class="muted">Belum ada surat pada kategori ini.</p></div>`
+            : filtered.map((r) => renderSiswaBubble(r)).join('')
         }
-
-        ${
-          record.status === 'Ditolak'
-            ? `<div class="callout callout--danger" style="margin-bottom:1rem;">
-                <strong>Alasan Penolakan:</strong> ${escapeHtml(record.rejectionReason)}
-              </div>`
-            : ''
-        }
-
-        <h3 style="margin-top:1.25rem;">Progres Alur Kerja</h3>
-        <div class="stepper">
-          ${renderProgressSteps(record)}
-        </div>
-
-        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1rem;">
-          <button class="btn btn--outline" id="btn-wait-back">← Kembali ke Beranda</button>
-          ${
-            record.status === 'Disetujui - Menunggu Bukti'
-              ? `<button class="btn btn--primary" id="btn-wait-submit-proof">Unggah Bukti Hasil Sekarang →</button>`
-              : ''
-          }
-        </div>
       </div>
     `;
 
-    document.getElementById('select-waiting-record').addEventListener('change', (e) => {
-      state.selectedRecordId = e.target.value;
-      renderSiswaWaiting();
+    document.getElementById('btn-riwayat-back').addEventListener('click', () => navigateTo('main'));
+
+    mainContent.querySelectorAll('[data-riwayat-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.riwayatFilter = btn.dataset.riwayatFilter;
+        renderSiswaRiwayat();
+      });
     });
-    document.getElementById('btn-wait-back').addEventListener('click', () => navigateTo('main'));
-    const proofBtn = document.getElementById('btn-wait-submit-proof');
-    if (proofBtn) {
-      proofBtn.addEventListener('click', () => navigateTo('submit_proof', { recordId: record.id }));
+
+    mainContent.querySelectorAll('[data-toggle-bubble]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.toggleBubble;
+        state.expandedRecordId = state.expandedRecordId === id ? null : id;
+        renderSiswaRiwayat();
+      });
+    });
+
+    // Wire inline proof form if expanded record needs proof
+    const expanded = filtered.find((r) => r.id === state.expandedRecordId);
+    if (expanded && expanded.status === 'Disetujui - Menunggu Bukti') {
+      mainContent.querySelectorAll('[data-proof-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.proofForm.mode = btn.dataset.proofMode;
+          renderSiswaRiwayat();
+        });
+      });
+
+      const fileInput = document.getElementById('proof-file-input');
+      if (fileInput) {
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          state.proofForm.fileName = file.name;
+          if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              state.proofForm.previewUrl = ev.target.result;
+              renderSiswaRiwayat();
+            };
+            reader.readAsDataURL(file);
+          } else {
+            state.proofForm.previewUrl = '';
+            renderSiswaRiwayat();
+          }
+        });
+      }
+
+      const proofForm = document.getElementById('submit-proof-form');
+      if (proofForm) {
+        proofForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const mode = state.proofForm.mode;
+          const note = document.getElementById('proof-note-input').value.trim();
+          const linkVal = document.getElementById('proof-link-input')?.value.trim() || '';
+
+          expanded.proof = {
+            type: mode,
+            fileName: mode === 'file' ? state.proofForm.fileName || 'foto_bukti_aktivitas.jpg' : '',
+            previewUrl: mode === 'file' ? state.proofForm.previewUrl : '',
+            linkUrl: linkVal,
+            note: note || 'Bukti aktivitas telah dilampirkan.'
+          };
+          expanded.status = 'Bukti Dikirim - Menunggu Verifikasi';
+          state.proofForm = { mode: 'file', fileName: '', previewUrl: '' };
+
+          showToast(`Bukti untuk ${expanded.id} berhasil dikirim.`);
+          renderShell();
+        });
+      }
     }
+  }
+
+  function renderSiswaBubble(r) {
+    const isExpanded = state.expandedRecordId === r.id;
+    const needProof = r.status === 'Disetujui - Menunggu Bukti';
+    const mode = state.proofForm.mode;
+
+    return `
+      <div class="letter-bubble letter-bubble--${r.letterType}">
+        <div class="letter-bubble__row">
+          <div class="letter-bubble__body">
+            <div class="letter-bubble__top">
+              <span class="letter-bubble__code">${r.id}</span>
+              ${getLetterPill(r.letterType)}
+              ${getStatusPill(r.status)}
+            </div>
+            <div class="letter-bubble__title">${escapeHtml(r.title)}</div>
+            <div class="letter-bubble__meta">${escapeHtml(r.subType)} · ${escapeHtml(r.createdAt)}${r.deadline && r.deadline !== '-' ? ` · Tenggat: ${escapeHtml(r.deadline)}` : ''}</div>
+          </div>
+          <div class="letter-bubble__actions">
+            ${
+              needProof
+                ? `<button class="btn btn--primary btn--sm" data-toggle-bubble="${r.id}">${isExpanded ? 'Tutup' : 'Kirim Bukti'}</button>`
+                : `<button class="btn btn--secondary btn--sm" data-toggle-bubble="${r.id}">${isExpanded ? 'Tutup' : 'Detail'}</button>`
+            }
+          </div>
+        </div>
+
+        ${
+          isExpanded
+            ? `
+          <div class="letter-bubble__drawer">
+            <div class="detail-grid">
+              <div class="detail-item"><small>Waktu / Durasi</small><strong>${escapeHtml(r.timeRange)}</strong></div>
+              <div class="detail-item"><small>Alasan</small><strong>${escapeHtml(r.reason)}</strong></div>
+            </div>
+
+            ${
+              r.autoSchedule
+                ? `<div class="callout" style="margin-bottom:0.85rem;">
+                    <strong>Jadwal:</strong> ${escapeHtml(r.autoSchedule.subject)} · ${escapeHtml(r.autoSchedule.teacher)}
+                  </div>`
+                : ''
+            }
+
+            ${
+              r.status === 'Ditolak'
+                ? `<div class="callout callout--danger" style="margin-bottom:0.85rem;">
+                    <strong>Alasan Penolakan:</strong> ${escapeHtml(r.rejectionReason)}
+                  </div>`
+                : ''
+            }
+
+            <div class="stepper">
+              ${renderProgressSteps(r)}
+            </div>
+
+            ${
+              needProof
+                ? `
+              <div style="margin-top:1rem; padding-top:1rem; border-top:1px dashed var(--border-earthy);">
+                <h3 style="margin-bottom:0.65rem;">Kirim Bukti Hasil (Tenggat: ${escapeHtml(r.deadline)})</h3>
+                <div class="tabs" role="tablist" aria-label="Format Bukti">
+                  <button type="button" class="tab-btn ${mode === 'file' ? 'active' : ''}" data-proof-mode="file">Upload Foto / File</button>
+                  <button type="button" class="tab-btn ${mode === 'link' ? 'active' : ''}" data-proof-mode="link">Tautan / Link</button>
+                  <button type="button" class="tab-btn ${mode === 'other' ? 'active' : ''}" data-proof-mode="other">Catatan / Bentuk Lain</button>
+                </div>
+                <form id="submit-proof-form" class="form-stack">
+                  ${
+                    mode === 'file'
+                      ? `
+                    <div class="form-group">
+                      <label for="proof-file-input">Pilih Foto atau Dokumen</label>
+                      <input id="proof-file-input" type="file" accept="image/*,.pdf,.doc,.docx" />
+                    </div>
+                    ${
+                      state.proofForm.previewUrl
+                        ? `<div class="proof-preview-box"><strong>${escapeHtml(state.proofForm.fileName)}</strong><img src="${state.proofForm.previewUrl}" alt="Pratinjau bukti" class="proof-preview-img" /></div>`
+                        : state.proofForm.fileName
+                        ? `<div class="proof-preview-box">File dipilih: <strong>${escapeHtml(state.proofForm.fileName)}</strong></div>`
+                        : ''
+                    }
+                  `
+                      : ''
+                  }
+                  ${
+                    mode === 'link'
+                      ? `
+                    <div class="form-group">
+                      <label for="proof-link-input">Tautan / URL Bukti</label>
+                      <input id="proof-link-input" type="url" placeholder="https://drive.google.com/..." required />
+                    </div>
+                  `
+                      : ''
+                  }
+                  <div class="form-group">
+                    <label for="proof-note-input">${mode === 'other' ? 'Deskripsi Bukti (Wajib)' : 'Catatan Tambahan'}</label>
+                    <textarea id="proof-note-input" rows="2" placeholder="Keterangan singkat hasil aktivitas..." ${mode === 'other' ? 'required' : ''}></textarea>
+                  </div>
+                  <div style="display:flex; justify-content:flex-end;">
+                    <button type="submit" class="btn btn--primary">Kirim Bukti</button>
+                  </div>
+                </form>
+              </div>
+            `
+                : r.proof
+                ? `<div class="proof-preview-box">
+                    <strong>Bukti Terkirim:</strong> ${r.proof.fileName ? escapeHtml(r.proof.fileName) : r.proof.linkUrl ? `<a href="${escapeHtml(r.proof.linkUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.proof.linkUrl)}</a>` : 'Catatan'}
+                    <div class="muted" style="margin-top:0.25rem;">${escapeHtml(r.proof.note)}</div>
+                  </div>`
+                : ''
+            }
+          </div>
+        `
+            : ''
+        }
+      </div>
+    `;
   }
 
   function renderProgressSteps(record) {
@@ -831,150 +971,6 @@
     return steps.join('');
   }
 
-  function renderSiswaSubmitProof() {
-    const myApprovable = state.records.filter(
-      (r) => isRecordRelevantToRole(r, 'siswa') && (r.letterType === 'kuning' || r.letterType === 'biru') && r.status !== 'Ditolak'
-    );
-    const record =
-      myApprovable.find((r) => r.id === state.selectedRecordId) ||
-      myApprovable.find((r) => r.status === 'Disetujui - Menunggu Bukti') ||
-      myApprovable[0];
-
-    if (!record) {
-      mainContent.innerHTML = `<div class="card"><p>Tidak ada izin yang memerlukan pengumpulan bukti saat ini.</p></div>`;
-      return;
-    }
-
-    const mode = state.proofForm.mode;
-
-    mainContent.innerHTML = `
-      <div class="page-header">
-        <div>
-          <h1>Submit Proof · Kirim Bukti Hasil</h1>
-          <p class="muted">Unggah bukti hasil aktivitas sebelum tenggat waktu agar izin dinyatakan tuntas dan valid.</p>
-        </div>
-        <button class="btn btn--outline" id="btn-proof-back">← Kembali</button>
-      </div>
-
-      <div class="card">
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label for="proof-record-select">Pilih Surat Izin</label>
-          <select id="proof-record-select">
-            ${myApprovable
-              .map(
-                (r) =>
-                  `<option value="${r.id}" ${r.id === record.id ? 'selected' : ''}>${r.id} · ${r.title} [${r.status}]</option>`
-              )
-              .join('')}
-          </select>
-        </div>
-
-        <div class="callout callout--warn" style="margin-bottom:1.15rem;">
-          <strong>Tenggat Waktu Pengumpulan:</strong> ${escapeHtml(record.deadline)} · Status saat ini: <strong>${escapeHtml(record.status)}</strong>
-        </div>
-
-        <div class="tabs" role="tablist" aria-label="Pilih Format Bukti">
-          <button type="button" class="tab-btn ${mode === 'file' ? 'active' : ''}" data-proof-mode="file">Upload Foto / File</button>
-          <button type="button" class="tab-btn ${mode === 'link' ? 'active' : ''}" data-proof-mode="link">Tautan / Link</button>
-          <button type="button" class="tab-btn ${mode === 'other' ? 'active' : ''}" data-proof-mode="other">Catatan / Bentuk Lain</button>
-        </div>
-
-        <form id="submit-proof-form" class="form-stack">
-          ${
-            mode === 'file'
-              ? `
-            <div class="form-group">
-              <label for="proof-file-input">Pilih Foto atau Dokumen Bukti</label>
-              <input id="proof-file-input" type="file" accept="image/*,.pdf,.doc,.docx" />
-              <small class="muted">Anda juga dapat langsung menekan Kirim dengan file contoh bawaan prototipe jika belum memilih file lokal.</small>
-            </div>
-            ${
-              state.proofForm.previewUrl
-                ? `<div class="proof-preview-box"><strong>Pratinjau File (${escapeHtml(state.proofForm.fileName)}):</strong><img src="${state.proofForm.previewUrl}" alt="Pratinjau bukti" class="proof-preview-img" /></div>`
-                : state.proofForm.fileName
-                ? `<div class="proof-preview-box">File dipilih: <strong>${escapeHtml(state.proofForm.fileName)}</strong></div>`
-                : ''
-            }
-          `
-              : ''
-          }
-
-          ${
-            mode === 'link'
-              ? `
-            <div class="form-group">
-              <label for="proof-link-input">Tautan / URL Bukti (Google Drive, Foto, Dokumen)</label>
-              <input id="proof-link-input" type="url" placeholder="https://drive.google.com/..." required />
-            </div>
-          `
-              : ''
-          }
-
-          <div class="form-group">
-            <label for="proof-note-input">${mode === 'other' ? 'Deskripsi Bukti / Bentuk Lain (Wajib)' : 'Catatan Tambahan untuk Guru / Struktural'}</label>
-            <textarea id="proof-note-input" rows="3" placeholder="Jelaskan hasil aktivitas atau bukti yang dilampirkan..." ${mode === 'other' ? 'required' : ''}></textarea>
-          </div>
-
-          <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
-            <button type="submit" class="btn btn--primary">Kirim Bukti Hasil</button>
-          </div>
-        </form>
-      </div>
-    `;
-
-    document.getElementById('btn-proof-back').addEventListener('click', () => navigateTo('main'));
-    document.getElementById('proof-record-select').addEventListener('change', (e) => {
-      state.selectedRecordId = e.target.value;
-      renderSiswaSubmitProof();
-    });
-
-    mainContent.querySelectorAll('[data-proof-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.proofForm.mode = btn.dataset.proofMode;
-        renderSiswaSubmitProof();
-      });
-    });
-
-    const fileInput = document.getElementById('proof-file-input');
-    if (fileInput) {
-      fileInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        state.proofForm.fileName = file.name;
-        if (file.type.startsWith('image/')) {
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            state.proofForm.previewUrl = ev.target.result;
-            renderSiswaSubmitProof();
-          };
-          reader.readAsDataURL(file);
-        } else {
-          state.proofForm.previewUrl = '';
-          renderSiswaSubmitProof();
-        }
-      });
-    }
-
-    document.getElementById('submit-proof-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const note = document.getElementById('proof-note-input').value.trim();
-      const linkVal = document.getElementById('proof-link-input')?.value.trim() || '';
-
-      record.proof = {
-        type: mode,
-        fileName: mode === 'file' ? state.proofForm.fileName || 'foto_bukti_aktivitas.jpg' : '',
-        previewUrl: mode === 'file' ? state.proofForm.previewUrl : '',
-        linkUrl: linkVal,
-        note: note || 'Bukti aktivitas telah dilampirkan sesuai ketentuan.'
-      };
-      record.status = 'Bukti Dikirim - Menunggu Verifikasi';
-      state.proofForm = { mode: 'file', fileName: '', previewUrl: '' };
-
-      showToast(`Bukti untuk ${record.id} berhasil dikirim untuk verifikasi.`);
-      navigateTo('waiting', { recordId: record.id });
-    });
-  }
-
   // ======================== STAFF (GURU / PIKET / MAPEL / KESISWAAN / STRUKTURAL) ========================
   function renderStaffMain() {
     const roleId = state.currentRole;
@@ -991,97 +987,82 @@
     mainContent.innerHTML = `
       <div class="page-header">
         <div>
-          <h1>Dashboard ${escapeHtml(role.label)}</h1>
-          <p class="muted">${escapeHtml(role.authority)}</p>
+          <h1>Beranda ${escapeHtml(role.label)}</h1>
         </div>
-        <button class="btn btn--primary" id="btn-staff-open-queue">Buka Semua Antrean →</button>
+        <button class="btn btn--primary" id="btn-staff-open-queue">Lihat Semua Antrean →</button>
       </div>
 
       <div class="stats-grid">
         <div class="stat-card">
-          <div class="stat-card__label">Menunggu Aksi Anda</div>
+          <div class="stat-card__label">Menunggu Aksi</div>
           <div class="stat-card__value">${pendingActions.length}</div>
-          <div class="stat-card__hint">Persetujuan atau penandaan Sudah Diketahui</div>
         </div>
         ${
           roleId !== 'guru_kesiswaan'
             ? `
         <div class="stat-card">
-          <div class="stat-card__label">Verifikasi Bukti Hasil</div>
+          <div class="stat-card__label">Verifikasi Bukti</div>
           <div class="stat-card__value">${pendingProofs.length}</div>
-          <div class="stat-card__hint">Menunggu pengecekan Valid / Tidak Valid</div>
         </div>`
             : ''
         }
         <div class="stat-card">
-          <div class="stat-card__label">Total Data Wewenang</div>
+          <div class="stat-card__label">Total Surat</div>
           <div class="stat-card__value">${relevant.length}</div>
-          <div class="stat-card__hint">${completedCount} data telah tuntas diproses</div>
         </div>
       </div>
 
       <div class="card">
         <div class="card__header">
-          <h2>Antrean Prioritas (${escapeHtml(role.label)})</h2>
-          <p class="muted">Daftar pengajuan atau laporan terbaru yang memerlukan tindak lanjut Anda.</p>
+          <h2>Antrean Prioritas</h2>
         </div>
         ${
           pendingActions.length === 0
-            ? `<p class="muted">Semua antrean yang menjadi wewenang Anda saat ini sudah diproses.</p>`
-            : `<div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Kode</th>
-                      <th>Siswa</th>
-                      <th>Jenis Surat</th>
-                      <th>Ringkasan</th>
-                      <th>Status</th>
-                      <th>Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${pendingActions
-                      .map(
-                        (r) => `
-                      <tr>
-                        <td><strong>${r.id}</strong></td>
-                        <td><strong>${escapeHtml(r.studentName)}</strong><br /><span class="muted">Kelas ${escapeHtml(r.studentClass)}</span></td>
-                        <td>${getLetterPill(r.letterType)}</td>
-                        <td>${escapeHtml(r.title)}</td>
-                        <td>${getStatusPill(r.status)}</td>
-                        <td><button class="btn btn--primary btn--sm" data-open-approval="${r.id}">Proses</button></td>
-                      </tr>
-                    `
-                      )
-                      .join('')}
-                  </tbody>
-                </table>
+            ? `<p class="muted">Tidak ada antrean tertunda.</p>`
+            : `<div class="bubble-list">
+                ${pendingActions
+                  .map(
+                    (r) => `
+                  <div class="letter-bubble letter-bubble--${r.letterType}">
+                    <div class="letter-bubble__row">
+                      <div class="letter-bubble__body">
+                        <div class="letter-bubble__top">
+                          <span class="letter-bubble__code">${r.id}</span>
+                          ${getLetterPill(r.letterType)}
+                          ${getStatusPill(r.status)}
+                        </div>
+                        <div class="letter-bubble__title">${escapeHtml(r.title)}</div>
+                        <div class="letter-bubble__meta">${escapeHtml(r.studentName)} · Kelas ${escapeHtml(r.studentClass)} · ${escapeHtml(r.createdAt)}</div>
+                      </div>
+                      <div class="letter-bubble__actions">
+                        <button class="btn btn--primary btn--sm" data-open-approval="${r.id}">Proses</button>
+                      </div>
+                    </div>
+                  </div>
+                `
+                  )
+                  .join('')}
               </div>`
         }
       </div>
     `;
 
-    document.getElementById('btn-staff-open-queue').addEventListener('click', () => navigateTo('permission'));
+    document.getElementById('btn-staff-open-queue').addEventListener('click', () => {
+      state.expandedRecordId = null;
+      navigateTo('antrean');
+    });
     mainContent.querySelectorAll('[data-open-approval]').forEach((btn) => {
-      btn.addEventListener('click', () => navigateTo('approval', { recordId: btn.dataset.openApproval }));
+      btn.addEventListener('click', () => navigateTo('antrean', { recordId: btn.dataset.openApproval }));
     });
   }
 
-  function renderStaffQueue() {
+  function renderStaffAntrean() {
     const roleId = state.currentRole;
     const role = DATA.roles[roleId];
-    let list = state.records.filter((r) => isRecordRelevantToRole(r, roleId));
+    let list = state.records.filter((r) => needsActionFromRole(r, roleId));
 
     if (state.filters.letterType !== 'all') {
       list = list.filter((r) => r.letterType === state.filters.letterType);
-    }
-    if (state.filters.status !== 'all') {
-      if (state.filters.status === 'pending_action') {
-        list = list.filter((r) => needsActionFromRole(r, roleId));
-      } else {
-        list = list.filter((r) => r.status === state.filters.status);
-      }
     }
     if (state.filters.search.trim()) {
       const q = state.filters.search.toLowerCase();
@@ -1096,227 +1077,60 @@
     mainContent.innerHTML = `
       <div class="page-header">
         <div>
-          <h1>Antrean Perizinan &amp; Laporan</h1>
-          <p class="muted">Menampilkan data sesuai wewenang <strong>${escapeHtml(role.label)}</strong>.</p>
+          <h1>Antrean Surat</h1>
+          <p class="muted">Daftar surat yang memerlukan tindakan Anda sebagai ${escapeHtml(role.label)}.</p>
         </div>
       </div>
 
-      <div class="card">
-        <div class="filter-bar">
-          <input id="filter-search" type="search" placeholder="Cari nama siswa / kode surat..." value="${escapeHtml(state.filters.search)}" />
-          <select id="filter-letter">
-            <option value="all">Semua Jenis Surat</option>
-            <option value="kuning" ${state.filters.letterType === 'kuning' ? 'selected' : ''}>Kuning · Perizinan Biasa</option>
-            <option value="biru" ${state.filters.letterType === 'biru' ? 'selected' : ''}>Biru · Keluar Sekolah</option>
-            <option value="hijau" ${state.filters.letterType === 'hijau' ? 'selected' : ''}>Hijau · Keterlambatan</option>
-            <option value="merah" ${state.filters.letterType === 'merah' ? 'selected' : ''}>Merah · Pelanggaran</option>
-          </select>
-          <select id="filter-status">
-            <option value="all">Semua Status</option>
-            <option value="pending_action" ${state.filters.status === 'pending_action' ? 'selected' : ''}>Perlu Aksi Saya</option>
-            <option value="Menunggu Persetujuan" ${state.filters.status === 'Menunggu Persetujuan' ? 'selected' : ''}>Menunggu Persetujuan</option>
-            <option value="Menunggu Diketahui" ${state.filters.status === 'Menunggu Diketahui' ? 'selected' : ''}>Menunggu Diketahui</option>
-            <option value="Sudah Diketahui" ${state.filters.status === 'Sudah Diketahui' ? 'selected' : ''}>Sudah Diketahui</option>
-            <option value="Bukti Dikirim - Menunggu Verifikasi" ${state.filters.status === 'Bukti Dikirim - Menunggu Verifikasi' ? 'selected' : ''}>Menunggu Verifikasi Bukti</option>
-            <option value="Terverifikasi (Valid)" ${state.filters.status === 'Terverifikasi (Valid)' ? 'selected' : ''}>Terverifikasi (Valid)</option>
-            <option value="Ditolak" ${state.filters.status === 'Ditolak' ? 'selected' : ''}>Ditolak</option>
-          </select>
-        </div>
+      <div class="filter-bar">
+        <input id="filter-search" type="search" placeholder="Cari nama / kode surat..." value="${escapeHtml(state.filters.search)}" />
+        <select id="filter-letter">
+          <option value="all">Semua Jenis Surat</option>
+          <option value="kuning" ${state.filters.letterType === 'kuning' ? 'selected' : ''}>Kuning · Perizinan Biasa</option>
+          <option value="biru" ${state.filters.letterType === 'biru' ? 'selected' : ''}>Biru · Keluar Sekolah</option>
+          <option value="hijau" ${state.filters.letterType === 'hijau' ? 'selected' : ''}>Hijau · Keterlambatan</option>
+          <option value="merah" ${state.filters.letterType === 'merah' ? 'selected' : ''}>Merah · Pelanggaran</option>
+        </select>
+      </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Kode</th>
-                <th>Siswa</th>
-                <th>Jenis</th>
-                <th>Keterangan</th>
-                <th>Status</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${
-                list.length === 0
-                  ? `<tr><td colspan="6" class="muted">Tidak ada data yang cocok dengan filter.</td></tr>`
-                  : list
-                      .map(
-                        (r) => `
-                <tr>
-                  <td><strong>${r.id}</strong></td>
-                  <td><strong>${escapeHtml(r.studentName)}</strong><br /><span class="muted">${escapeHtml(r.studentClass)}</span></td>
-                  <td>${getLetterPill(r.letterType)}</td>
-                  <td>${escapeHtml(r.title)}</td>
-                  <td>${getStatusPill(r.status)}</td>
-                  <td>
-                    <div style="display:flex; gap:0.4rem;">
-                      <button class="btn btn--secondary btn--sm" data-open-approval="${r.id}">Detail / Aksi</button>
-                      ${
-                        r.proof && canVerifyProof(r, roleId)
-                          ? `<button class="btn btn--primary btn--sm" data-open-proof="${r.id}">Cek Bukti</button>`
-                          : ''
-                      }
-                    </div>
-                  </td>
-                </tr>
-              `
-                      )
-                      .join('')
-              }
-            </tbody>
-          </table>
-        </div>
+      <div class="bubble-list">
+        ${
+          list.length === 0
+            ? `<div class="card"><p class="muted">Tidak ada surat yang perlu dikerjakan saat ini.</p></div>`
+            : list.map((r) => renderStaffActionBubble(r, roleId)).join('')
+        }
       </div>
     `;
 
     document.getElementById('filter-letter').addEventListener('change', (e) => {
       state.filters.letterType = e.target.value;
-      renderStaffQueue();
-    });
-    document.getElementById('filter-status').addEventListener('change', (e) => {
-      state.filters.status = e.target.value;
-      renderStaffQueue();
+      renderStaffAntrean();
     });
     document.getElementById('filter-search').addEventListener('input', (e) => {
       state.filters.search = e.target.value;
-      renderStaffQueue();
+      renderStaffAntrean();
     });
-    mainContent.querySelectorAll('[data-open-approval]').forEach((btn) => {
-      btn.addEventListener('click', () => navigateTo('approval', { recordId: btn.dataset.openApproval }));
+
+    mainContent.querySelectorAll('[data-toggle-antrean]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.toggleAntrean;
+        state.expandedRecordId = state.expandedRecordId === id ? null : id;
+        state.showRejectBox = false;
+        renderStaffAntrean();
+      });
     });
-    mainContent.querySelectorAll('[data-open-proof]').forEach((btn) => {
-      btn.addEventListener('click', () => navigateTo('proof_review', { recordId: btn.dataset.openProof }));
-    });
-  }
 
-  function renderStaffApproval() {
-    const roleId = state.currentRole;
-    const role = DATA.roles[roleId];
-    const relevant = state.records.filter((r) => isRecordRelevantToRole(r, roleId));
-    const record = relevant.find((r) => r.id === state.selectedRecordId) || relevant[0];
-
-    if (!record) {
-      mainContent.innerHTML = `<div class="card"><p>Tidak ada data untuk diproses.</p></div>`;
-      return;
-    }
-
-    const canAct = needsActionFromRole(record, roleId);
-    const isAckFlow = record.letterType === 'hijau' || record.letterType === 'merah';
-
-    mainContent.innerHTML = `
-      <div class="page-header">
-        <div>
-          <h1>Approval Page · Panel Aksi ${escapeHtml(role.label)}</h1>
-          <p class="muted">Periksa detail pengajuan siswa dan berikan keputusan sesuai wewenang Anda.</p>
-        </div>
-        <div class="form-group" style="min-width:260px;">
-          <select id="select-approval-record">
-            ${relevant
-              .map(
-                (r) =>
-                  `<option value="${r.id}" ${r.id === record.id ? 'selected' : ''}>${r.id} · ${r.studentName} (${r.status})</option>`
-              )
-              .join('')}
-          </select>
-        </div>
-      </div>
-
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
-          <div>
-            ${getLetterPill(record.letterType)}
-            <h2 style="margin-top:0.5rem;">${escapeHtml(record.title)}</h2>
-            <p class="muted">Diajukan oleh <strong>${escapeHtml(record.studentName)}</strong> (${escapeHtml(record.studentNis)} · Kelas ${escapeHtml(record.studentClass)})</p>
-          </div>
-          <div>${getStatusPill(record.status)}</div>
-        </div>
-
-        <div class="detail-grid">
-          <div class="detail-item"><small>Sub-Jenis</small><strong>${escapeHtml(record.subType)}</strong></div>
-          <div class="detail-item"><small>Waktu / Durasi</small><strong>${escapeHtml(record.timeRange)}</strong></div>
-          <div class="detail-item"><small>Alasan / Kronologi</small><strong>${escapeHtml(record.reason)}</strong></div>
-          <div class="detail-item"><small>Tenggat Bukti</small><strong>${escapeHtml(record.deadline)}</strong></div>
-        </div>
-
-        ${
-          record.autoSchedule
-            ? `<div class="auto-box" style="margin-bottom:1rem;">
-                <div class="auto-box__title">Informasi Jadwal Pelajaran Terkait</div>
-                <div><strong>${escapeHtml(record.autoSchedule.subject)}</strong> · Pengampu: ${escapeHtml(record.autoSchedule.teacher)}</div>
-              </div>`
-            : ''
-        }
-
-        ${
-          record.letterType === 'kuning' && record.subType === 'Keluar Kelas'
-            ? `<div class="stepper">
-                <div class="step-row ${record.approvals.guru_piket?.approved ? 'done' : ''}">
-                  <div class="step-icon">${record.approvals.guru_piket?.approved ? '✓' : '1'}</div>
-                  <div><strong>Guru Piket:</strong> ${record.approvals.guru_piket?.approved ? `Disetujui (${record.approvals.guru_piket.by})` : 'Belum disetujui'}</div>
-                </div>
-                <div class="step-row ${record.approvals.guru_mapel?.approved ? 'done' : ''}">
-                  <div class="step-icon">${record.approvals.guru_mapel?.approved ? '✓' : '2'}</div>
-                  <div><strong>Guru Mapel:</strong> ${record.approvals.guru_mapel?.approved ? `Disetujui (${record.approvals.guru_mapel.by})` : 'Belum disetujui'}</div>
-                </div>
-              </div>`
-            : ''
-        }
-
-        ${
-          record.status === 'Ditolak'
-            ? `<div class="callout callout--danger"><strong>Alasan Penolakan:</strong> ${escapeHtml(record.rejectionReason)}</div>`
-            : ''
-        }
-
-        <div style="margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--border-earthy);">
-          ${
-            canAct
-              ? isAckFlow
-                ? `
-                  <p class="muted" style="margin-bottom:0.75rem;">Laporan Hijau &amp; Merah tidak menggunakan alur Setuju/Tolak, melainkan langsung ditandai sudah diketahui.</p>
-                  <button class="btn btn--primary" id="btn-mark-ack">✓ Tandai Sudah Diketahui</button>
-                `
-                : `
-                  <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-                    <button class="btn btn--primary" id="btn-approve">✓ Setujui Pengajuan</button>
-                    <button class="btn btn--danger" id="btn-toggle-reject">✕ Tolak Pengajuan</button>
-                  </div>
-                  ${
-                    state.showRejectBox
-                      ? `
-                    <form id="reject-reason-form" class="form-stack" style="margin-top:1rem; padding:1rem; background:var(--merah-bg); border-radius:var(--radius-sm); border:1px solid var(--merah-border);">
-                      <div class="form-group">
-                        <label for="reject-reason-input">Alasan Penolakan (Wajib Diisi)</label>
-                        <textarea id="reject-reason-input" rows="2" placeholder="Tuliskan alasan penolakan yang jelas untuk siswa..." required></textarea>
-                      </div>
-                      <div style="display:flex; gap:0.5rem;">
-                        <button type="submit" class="btn btn--danger btn--sm">Konfirmasi Tolak</button>
-                        <button type="button" class="btn btn--outline btn--sm" id="btn-cancel-reject">Batal</button>
-                      </div>
-                    </form>
-                  `
-                      : ''
-                  }
-                `
-              : `<p class="muted">Anda tidak memiliki aksi tertunda pada surat ini (status saat ini: <strong>${escapeHtml(record.status)}</strong>).</p>`
-          }
-        </div>
-      </div>
-    `;
-
-    document.getElementById('select-approval-record').addEventListener('change', (e) => {
-      state.selectedRecordId = e.target.value;
-      state.showRejectBox = false;
-      renderStaffApproval();
-    });
+    const activeRecord = list.find((r) => r.id === state.expandedRecordId);
+    if (!activeRecord) return;
 
     const ackBtn = document.getElementById('btn-mark-ack');
     if (ackBtn) {
       ackBtn.addEventListener('click', () => {
-        record.status = 'Sudah Diketahui';
-        record.acknowledgedBy = role.name;
-        record.acknowledgedAt = formatNow();
-        showToast(`${record.id} ditandai Sudah Diketahui.`);
+        activeRecord.status = 'Sudah Diketahui';
+        activeRecord.acknowledgedBy = role.name;
+        activeRecord.acknowledgedAt = formatNow();
+        state.expandedRecordId = null;
+        showToast(`${activeRecord.id} ditandai Sudah Diketahui.`);
         renderShell();
       });
     }
@@ -1325,30 +1139,31 @@
     if (approveBtn) {
       approveBtn.addEventListener('click', () => {
         const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
-        if (record.letterType === 'kuning' && record.subType === 'Keluar Kelas') {
+        if (activeRecord.letterType === 'kuning' && activeRecord.subType === 'Keluar Kelas') {
           if (roleId === 'guru_piket') {
-            record.approvals.guru_piket = { approved: true, by: role.name, at: nowTime };
+            activeRecord.approvals.guru_piket = { approved: true, by: role.name, at: nowTime };
           } else if (roleId === 'guru_mapel') {
-            record.approvals.guru_mapel = { approved: true, by: role.name, at: nowTime };
+            activeRecord.approvals.guru_mapel = { approved: true, by: role.name, at: nowTime };
           } else if (roleId === 'struktural') {
-            if (!record.approvals.guru_piket?.approved) {
-              record.approvals.guru_piket = { approved: true, by: role.name, at: nowTime };
+            if (!activeRecord.approvals.guru_piket?.approved) {
+              activeRecord.approvals.guru_piket = { approved: true, by: role.name, at: nowTime };
             }
-            if (!record.approvals.guru_mapel?.approved) {
-              record.approvals.guru_mapel = { approved: true, by: role.name, at: nowTime };
+            if (!activeRecord.approvals.guru_mapel?.approved) {
+              activeRecord.approvals.guru_mapel = { approved: true, by: role.name, at: nowTime };
             }
           }
-          if (record.approvals.guru_piket?.approved && record.approvals.guru_mapel?.approved) {
-            record.status = 'Disetujui - Menunggu Bukti';
+          if (activeRecord.approvals.guru_piket?.approved && activeRecord.approvals.guru_mapel?.approved) {
+            activeRecord.status = 'Disetujui - Menunggu Bukti';
           }
-        } else if (record.letterType === 'kuning') {
-          record.approvals.piket_or_struktural = { approved: true, by: role.name, at: nowTime };
-          record.status = 'Disetujui - Menunggu Bukti';
-        } else if (record.letterType === 'biru') {
-          record.approvals.struktural = { approved: true, by: role.name, at: nowTime };
-          record.status = 'Disetujui - Menunggu Bukti';
+        } else if (activeRecord.letterType === 'kuning') {
+          activeRecord.approvals.piket_or_struktural = { approved: true, by: role.name, at: nowTime };
+          activeRecord.status = 'Disetujui - Menunggu Bukti';
+        } else if (activeRecord.letterType === 'biru') {
+          activeRecord.approvals.struktural = { approved: true, by: role.name, at: nowTime };
+          activeRecord.status = 'Disetujui - Menunggu Bukti';
         }
-        showToast(`Persetujuan ${record.id} disimpan.`);
+        state.expandedRecordId = null;
+        showToast(`Persetujuan ${activeRecord.id} disimpan.`);
         renderShell();
       });
     }
@@ -1357,7 +1172,7 @@
     if (toggleReject) {
       toggleReject.addEventListener('click', () => {
         state.showRejectBox = !state.showRejectBox;
-        renderStaffApproval();
+        renderStaffAntrean();
       });
     }
 
@@ -1365,7 +1180,7 @@
     if (cancelReject) {
       cancelReject.addEventListener('click', () => {
         state.showRejectBox = false;
-        renderStaffApproval();
+        renderStaffAntrean();
       });
     }
 
@@ -1375,13 +1190,227 @@
         e.preventDefault();
         const reason = document.getElementById('reject-reason-input').value.trim();
         if (!reason) return;
-        record.status = 'Ditolak';
-        record.rejectionReason = `${reason} (Ditolak oleh ${role.name})`;
+        activeRecord.status = 'Ditolak';
+        activeRecord.rejectionReason = `${reason} (Ditolak oleh ${role.name})`;
         state.showRejectBox = false;
-        showToast(`Pengajuan ${record.id} ditolak.`);
+        state.expandedRecordId = null;
+        showToast(`Pengajuan ${activeRecord.id} ditolak.`);
         renderShell();
       });
     }
+  }
+
+  function renderStaffActionBubble(r, roleId) {
+    const isExpanded = state.expandedRecordId === r.id;
+    const isAckFlow = r.letterType === 'hijau' || r.letterType === 'merah';
+
+    return `
+      <div class="letter-bubble letter-bubble--${r.letterType}">
+        <div class="letter-bubble__row">
+          <div class="letter-bubble__body">
+            <div class="letter-bubble__top">
+              <span class="letter-bubble__code">${r.id}</span>
+              ${getLetterPill(r.letterType)}
+              ${getStatusPill(r.status)}
+            </div>
+            <div class="letter-bubble__title">${escapeHtml(r.title)}</div>
+            <div class="letter-bubble__meta">${escapeHtml(r.studentName)} · Kelas ${escapeHtml(r.studentClass)} · ${escapeHtml(r.createdAt)}</div>
+          </div>
+          <div class="letter-bubble__actions">
+            <button class="btn btn--primary btn--sm" data-toggle-antrean="${r.id}">${isExpanded ? 'Tutup' : 'Proses'}</button>
+          </div>
+        </div>
+
+        ${
+          isExpanded
+            ? `
+          <div class="letter-bubble__drawer">
+            <div class="detail-grid">
+              <div class="detail-item"><small>Sub-Jenis</small><strong>${escapeHtml(r.subType)}</strong></div>
+              <div class="detail-item"><small>Waktu / Durasi</small><strong>${escapeHtml(r.timeRange)}</strong></div>
+              <div class="detail-item"><small>Alasan / Kronologi</small><strong>${escapeHtml(r.reason)}</strong></div>
+              <div class="detail-item"><small>Tenggat Bukti</small><strong>${escapeHtml(r.deadline)}</strong></div>
+            </div>
+
+            ${
+              r.autoSchedule
+                ? `<div class="auto-box" style="margin-bottom:0.85rem;">
+                    <div class="auto-box__title">Jadwal Pelajaran Terkait</div>
+                    <div><strong>${escapeHtml(r.autoSchedule.subject)}</strong> · ${escapeHtml(r.autoSchedule.teacher)}</div>
+                  </div>`
+                : ''
+            }
+
+            ${
+              r.letterType === 'kuning' && r.subType === 'Keluar Kelas'
+                ? `<div class="stepper">
+                    <div class="step-row ${r.approvals.guru_piket?.approved ? 'done' : ''}">
+                      <div class="step-icon">${r.approvals.guru_piket?.approved ? '✓' : '1'}</div>
+                      <div><strong>Guru Piket:</strong> ${r.approvals.guru_piket?.approved ? `Disetujui (${r.approvals.guru_piket.by})` : 'Belum disetujui'}</div>
+                    </div>
+                    <div class="step-row ${r.approvals.guru_mapel?.approved ? 'done' : ''}">
+                      <div class="step-icon">${r.approvals.guru_mapel?.approved ? '✓' : '2'}</div>
+                      <div><strong>Guru Mapel:</strong> ${r.approvals.guru_mapel?.approved ? `Disetujui (${r.approvals.guru_mapel.by})` : 'Belum disetujui'}</div>
+                    </div>
+                  </div>`
+                : ''
+            }
+
+            <div style="margin-top:1rem; padding-top:0.85rem; border-top:1px dashed var(--border-earthy);">
+              ${
+                isAckFlow
+                  ? `<button class="btn btn--primary" id="btn-mark-ack">✓ Tandai Sudah Diketahui</button>`
+                  : `
+                    <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                      <button class="btn btn--primary" id="btn-approve">✓ Setujui</button>
+                      <button class="btn btn--danger" id="btn-toggle-reject">✕ Tolak</button>
+                    </div>
+                    ${
+                      state.showRejectBox
+                        ? `
+                      <form id="reject-reason-form" class="form-stack" style="margin-top:0.85rem; padding:0.9rem; background:var(--merah-bg); border-radius:var(--radius-sm); border:1px solid var(--merah-border);">
+                        <div class="form-group">
+                          <label for="reject-reason-input">Alasan Penolakan (Wajib)</label>
+                          <textarea id="reject-reason-input" rows="2" placeholder="Tuliskan alasan penolakan..." required></textarea>
+                        </div>
+                        <div style="display:flex; gap:0.5rem;">
+                          <button type="submit" class="btn btn--danger btn--sm">Konfirmasi Tolak</button>
+                          <button type="button" class="btn btn--outline btn--sm" id="btn-cancel-reject">Batal</button>
+                        </div>
+                      </form>
+                    `
+                        : ''
+                    }
+                  `
+              }
+            </div>
+          </div>
+        `
+            : ''
+        }
+      </div>
+    `;
+  }
+
+  function renderStaffRiwayat() {
+    let list = [...state.records];
+
+    if (state.filters.letterType !== 'all') {
+      list = list.filter((r) => r.letterType === state.filters.letterType);
+    }
+    if (state.filters.status !== 'all') {
+      list = list.filter((r) => r.status === state.filters.status);
+    }
+    if (state.filters.search.trim()) {
+      const q = state.filters.search.toLowerCase();
+      list = list.filter(
+        (r) =>
+          r.studentName.toLowerCase().includes(q) ||
+          r.title.toLowerCase().includes(q) ||
+          r.id.toLowerCase().includes(q)
+      );
+    }
+
+    mainContent.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1>Riwayat Surat Siswa</h1>
+          <p class="muted">Daftar seluruh surat yang dibuat oleh siswa (hanya lihat).</p>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input id="riwayat-search" type="search" placeholder="Cari nama siswa / kode surat..." value="${escapeHtml(state.filters.search)}" />
+        <select id="riwayat-letter">
+          <option value="all">Semua Jenis Surat</option>
+          <option value="kuning" ${state.filters.letterType === 'kuning' ? 'selected' : ''}>Kuning · Perizinan Biasa</option>
+          <option value="biru" ${state.filters.letterType === 'biru' ? 'selected' : ''}>Biru · Keluar Sekolah</option>
+          <option value="hijau" ${state.filters.letterType === 'hijau' ? 'selected' : ''}>Hijau · Keterlambatan</option>
+          <option value="merah" ${state.filters.letterType === 'merah' ? 'selected' : ''}>Merah · Pelanggaran</option>
+        </select>
+        <select id="riwayat-status">
+          <option value="all">Semua Status</option>
+          <option value="Menunggu Persetujuan" ${state.filters.status === 'Menunggu Persetujuan' ? 'selected' : ''}>Menunggu Persetujuan</option>
+          <option value="Menunggu Diketahui" ${state.filters.status === 'Menunggu Diketahui' ? 'selected' : ''}>Menunggu Diketahui</option>
+          <option value="Sudah Diketahui" ${state.filters.status === 'Sudah Diketahui' ? 'selected' : ''}>Sudah Diketahui</option>
+          <option value="Disetujui - Menunggu Bukti" ${state.filters.status === 'Disetujui - Menunggu Bukti' ? 'selected' : ''}>Disetujui - Menunggu Bukti</option>
+          <option value="Bukti Dikirim - Menunggu Verifikasi" ${state.filters.status === 'Bukti Dikirim - Menunggu Verifikasi' ? 'selected' : ''}>Menunggu Verifikasi Bukti</option>
+          <option value="Terverifikasi (Valid)" ${state.filters.status === 'Terverifikasi (Valid)' ? 'selected' : ''}>Terverifikasi (Valid)</option>
+          <option value="Ditolak" ${state.filters.status === 'Ditolak' ? 'selected' : ''}>Ditolak</option>
+        </select>
+      </div>
+
+      <div class="bubble-list">
+        ${
+          list.length === 0
+            ? `<div class="card"><p class="muted">Tidak ada surat yang cocok dengan filter.</p></div>`
+            : list
+                .map((r) => {
+                  const isExpanded = state.expandedRecordId === r.id;
+                  return `
+                <div class="letter-bubble letter-bubble--${r.letterType}">
+                  <div class="letter-bubble__row">
+                    <div class="letter-bubble__body">
+                      <div class="letter-bubble__top">
+                        <span class="letter-bubble__code">${r.id}</span>
+                        ${getLetterPill(r.letterType)}
+                        ${getStatusPill(r.status)}
+                      </div>
+                      <div class="letter-bubble__title">${escapeHtml(r.title)}</div>
+                      <div class="letter-bubble__meta">${escapeHtml(r.studentName)} · Kelas ${escapeHtml(r.studentClass)} · ${escapeHtml(r.createdAt)}</div>
+                    </div>
+                    <div class="letter-bubble__actions">
+                      <button class="btn btn--secondary btn--sm" data-toggle-riwayat-guru="${r.id}">${isExpanded ? 'Tutup' : 'Detail'}</button>
+                    </div>
+                  </div>
+                  ${
+                    isExpanded
+                      ? `
+                    <div class="letter-bubble__drawer">
+                      <div class="detail-grid">
+                        <div class="detail-item"><small>Sub-Jenis</small><strong>${escapeHtml(r.subType)}</strong></div>
+                        <div class="detail-item"><small>Waktu / Durasi</small><strong>${escapeHtml(r.timeRange)}</strong></div>
+                        <div class="detail-item"><small>Alasan / Kronologi</small><strong>${escapeHtml(r.reason)}</strong></div>
+                        <div class="detail-item"><small>Tenggat Bukti</small><strong>${escapeHtml(r.deadline)}</strong></div>
+                      </div>
+                      ${
+                        r.status === 'Ditolak'
+                          ? `<div class="callout callout--danger" style="margin-bottom:0.85rem;"><strong>Alasan Penolakan:</strong> ${escapeHtml(r.rejectionReason)}</div>`
+                          : ''
+                      }
+                      <div class="stepper">${renderProgressSteps(r)}</div>
+                    </div>
+                  `
+                      : ''
+                  }
+                </div>
+              `;
+                })
+                .join('')
+        }
+      </div>
+    `;
+
+    document.getElementById('riwayat-letter').addEventListener('change', (e) => {
+      state.filters.letterType = e.target.value;
+      renderStaffRiwayat();
+    });
+    document.getElementById('riwayat-status').addEventListener('change', (e) => {
+      state.filters.status = e.target.value;
+      renderStaffRiwayat();
+    });
+    document.getElementById('riwayat-search').addEventListener('input', (e) => {
+      state.filters.search = e.target.value;
+      renderStaffRiwayat();
+    });
+
+    mainContent.querySelectorAll('[data-toggle-riwayat-guru]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.toggleRiwayatGuru;
+        state.expandedRecordId = state.expandedRecordId === id ? null : id;
+        renderStaffRiwayat();
+      });
+    });
   }
 
   function renderStaffProofReview() {
@@ -1390,88 +1419,97 @@
     const proofRecords = state.records.filter(
       (r) => canVerifyProof(r, roleId) && r.proof !== null
     );
-    const record = proofRecords.find((r) => r.id === state.selectedRecordId) || proofRecords[0];
-
-    if (!record) {
-      mainContent.innerHTML = `
-        <div class="page-header">
-          <div>
-            <h1>Verifikasi Bukti Hasil</h1>
-            <p class="muted">Belum ada bukti hasil siswa yang masuk dalam wewenang ${escapeHtml(role.label)}.</p>
-          </div>
-        </div>
-      `;
-      return;
-    }
-
-    const proof = record.proof;
 
     mainContent.innerHTML = `
       <div class="page-header">
         <div>
-          <h1>Submit Proof Review · Verifikasi Bukti</h1>
-          <p class="muted">Periksa pratinjau bukti hasil dari siswa dan tentukan status Valid atau Tidak Valid.</p>
-        </div>
-        <div class="form-group" style="min-width:260px;">
-          <select id="select-proof-review">
-            ${proofRecords
-              .map(
-                (r) =>
-                  `<option value="${r.id}" ${r.id === record.id ? 'selected' : ''}>${r.id} · ${r.studentName} (${r.status})</option>`
-              )
-              .join('')}
-          </select>
+          <h1>Verifikasi Bukti</h1>
+          <p class="muted">Periksa bukti hasil siswa dan tentukan Valid atau Tidak Valid.</p>
         </div>
       </div>
 
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
-          <div>
-            ${getLetterPill(record.letterType)}
-            <h2 style="margin-top:0.5rem;">${escapeHtml(record.title)}</h2>
-            <p class="muted">Siswa: <strong>${escapeHtml(record.studentName)}</strong> (${escapeHtml(record.studentClass)})</p>
-          </div>
-          <div>${getStatusPill(record.status)}</div>
-        </div>
-
-        <div class="proof-preview-box">
-          <strong>Lampiran Bukti (${proof.type === 'file' ? 'Foto / File' : proof.type === 'link' ? 'Tautan / Link' : 'Catatan / Bentuk Lain'}):</strong>
-          ${proof.fileName ? `<p style="margin-top:0.4rem;">File: <strong>${escapeHtml(proof.fileName)}</strong></p>` : ''}
-          ${proof.previewUrl ? `<img src="${proof.previewUrl}" alt="Bukti siswa" class="proof-preview-img" />` : ''}
-          ${
-            proof.linkUrl
-              ? `<p style="margin-top:0.4rem;">Tautan: <a href="${escapeHtml(proof.linkUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(proof.linkUrl)}</a></p>`
-              : ''
-          }
-          <p style="margin-top:0.5rem;"><strong>Catatan Siswa:</strong> ${escapeHtml(proof.note)}</p>
-        </div>
-
+      <div class="bubble-list">
         ${
-          record.status === 'Bukti Dikirim - Menunggu Verifikasi'
-            ? `
-          <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1rem;">
-            <button class="btn btn--primary" id="btn-verify-valid">✓ Tandai Valid</button>
-            <button class="btn btn--danger" id="btn-verify-invalid">✕ Tandai Tidak Valid</button>
-          </div>
-        `
-            : `<div class="callout" style="margin-top:1rem;">
-                <strong>Hasil Verifikasi:</strong> ${escapeHtml(record.status)} ${record.proofVerification?.by ? `oleh ${escapeHtml(record.proofVerification.by)}` : ''}
-              </div>`
+          proofRecords.length === 0
+            ? `<div class="card"><p class="muted">Belum ada bukti hasil siswa yang masuk.</p></div>`
+            : proofRecords
+                .map((r) => {
+                  const isExpanded = state.expandedRecordId === r.id;
+                  const proof = r.proof;
+                  return `
+                <div class="letter-bubble letter-bubble--${r.letterType}">
+                  <div class="letter-bubble__row">
+                    <div class="letter-bubble__body">
+                      <div class="letter-bubble__top">
+                        <span class="letter-bubble__code">${r.id}</span>
+                        ${getLetterPill(r.letterType)}
+                        ${getStatusPill(r.status)}
+                      </div>
+                      <div class="letter-bubble__title">${escapeHtml(r.title)}</div>
+                      <div class="letter-bubble__meta">${escapeHtml(r.studentName)} · Kelas ${escapeHtml(r.studentClass)} · ${escapeHtml(r.createdAt)}</div>
+                    </div>
+                    <div class="letter-bubble__actions">
+                      <button class="btn ${r.status === 'Bukti Dikirim - Menunggu Verifikasi' ? 'btn--primary' : 'btn--secondary'} btn--sm" data-toggle-proof-review="${r.id}">${isExpanded ? 'Tutup' : 'Cek Bukti'}</button>
+                    </div>
+                  </div>
+                  ${
+                    isExpanded
+                      ? `
+                    <div class="letter-bubble__drawer">
+                      <div class="proof-preview-box">
+                        <strong>Lampiran Bukti (${proof.type === 'file' ? 'Foto / File' : proof.type === 'link' ? 'Tautan / Link' : 'Catatan / Bentuk Lain'}):</strong>
+                        ${proof.fileName ? `<p style="margin-top:0.4rem;">File: <strong>${escapeHtml(proof.fileName)}</strong></p>` : ''}
+                        ${proof.previewUrl ? `<img src="${proof.previewUrl}" alt="Bukti siswa" class="proof-preview-img" />` : ''}
+                        ${
+                          proof.linkUrl
+                            ? `<p style="margin-top:0.4rem;">Tautan: <a href="${escapeHtml(proof.linkUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(proof.linkUrl)}</a></p>`
+                            : ''
+                        }
+                        <p style="margin-top:0.5rem;"><strong>Catatan Siswa:</strong> ${escapeHtml(proof.note)}</p>
+                      </div>
+
+                      ${
+                        r.status === 'Bukti Dikirim - Menunggu Verifikasi'
+                          ? `
+                        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:0.85rem;">
+                          <button class="btn btn--primary" id="btn-verify-valid">✓ Tandai Valid</button>
+                          <button class="btn btn--danger" id="btn-verify-invalid">✕ Tandai Tidak Valid</button>
+                        </div>
+                      `
+                          : `<div class="callout" style="margin-top:0.85rem;">
+                              <strong>Hasil Verifikasi:</strong> ${escapeHtml(r.status)} ${r.proofVerification?.by ? `oleh ${escapeHtml(r.proofVerification.by)}` : ''}
+                            </div>`
+                      }
+                    </div>
+                  `
+                      : ''
+                  }
+                </div>
+              `;
+                })
+                .join('')
         }
       </div>
     `;
 
-    document.getElementById('select-proof-review').addEventListener('change', (e) => {
-      state.selectedRecordId = e.target.value;
-      renderStaffProofReview();
+    mainContent.querySelectorAll('[data-toggle-proof-review]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.toggleProofReview;
+        state.expandedRecordId = state.expandedRecordId === id ? null : id;
+        renderStaffProofReview();
+      });
     });
+
+    const activeRecord = proofRecords.find((r) => r.id === state.expandedRecordId);
+    if (!activeRecord) return;
 
     const validBtn = document.getElementById('btn-verify-valid');
     if (validBtn) {
       validBtn.addEventListener('click', () => {
-        record.status = 'Terverifikasi (Valid)';
-        record.proofVerification = { valid: true, by: role.name, at: formatNow() };
-        showToast(`Bukti ${record.id} diverifikasi Valid.`);
+        activeRecord.status = 'Terverifikasi (Valid)';
+        activeRecord.proofVerification = { valid: true, by: role.name, at: formatNow() };
+        state.expandedRecordId = null;
+        showToast(`Bukti ${activeRecord.id} diverifikasi Valid.`);
         renderShell();
       });
     }
@@ -1479,9 +1517,10 @@
     const invalidBtn = document.getElementById('btn-verify-invalid');
     if (invalidBtn) {
       invalidBtn.addEventListener('click', () => {
-        record.status = 'Bukti Tidak Valid';
-        record.proofVerification = { valid: false, by: role.name, at: formatNow() };
-        showToast(`Bukti ${record.id} ditandai Tidak Valid.`);
+        activeRecord.status = 'Bukti Tidak Valid';
+        activeRecord.proofVerification = { valid: false, by: role.name, at: formatNow() };
+        state.expandedRecordId = null;
+        showToast(`Bukti ${activeRecord.id} ditandai Tidak Valid.`);
         renderShell();
       });
     }
@@ -1495,7 +1534,6 @@
       <div class="page-header">
         <div>
           <h1>Profil Akun</h1>
-          <p class="muted">Informasi identitas akun dan hak akses sesuai peran yang sedang aktif.</p>
         </div>
       </div>
 
