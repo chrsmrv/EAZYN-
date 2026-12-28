@@ -30,7 +30,7 @@
   const mainContent = document.getElementById('main-content');
   const sidebarNav = document.getElementById('sidebar-nav');
   const sidebar = document.getElementById('sidebar');
-  const globalRoleSwitcher = document.getElementById('global-role-switcher');
+  const sidebarBackdrop = document.getElementById('sidebar-backdrop');
   const topbarAvatar = document.getElementById('topbar-avatar');
   const topbarName = document.getElementById('topbar-name');
   const topbarRole = document.getElementById('topbar-role');
@@ -160,7 +160,7 @@
     }
     state.showRejectBox = false;
     state.currentPage = page;
-    sidebar.classList.remove('open');
+    closeMobileMenu();
     renderShell();
     mainContent.scrollTop = 0;
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -169,7 +169,6 @@
   // ======================== SHELL RENDER ========================
   function renderShell() {
     const role = DATA.roles[state.currentRole];
-    globalRoleSwitcher.value = state.currentRole;
     topbarAvatar.textContent = role.avatar;
     topbarName.textContent = role.shortName;
     topbarRole.textContent = `${role.label} · ${role.identityNumber}`;
@@ -454,7 +453,7 @@
         </div>
 
         <div id="kuning-schedule-box" class="auto-box">
-          <div class="auto-box__title">Data Jadwal Saat Ini (Terisi Otomatis dari Sistem)</div>
+          <div class="auto-box__title">Jadwal Pelajaran Saat Ini</div>
           <div class="form-grid">
             <div class="form-group">
               <label>Mata Pelajaran Saat Ini</label>
@@ -857,8 +856,8 @@
         <div class="step-row done">
           <div class="step-icon">1</div>
           <div>
-            <strong>Laporan Dikirim Siswa</strong>
-            <div class="muted">Masuk langsung ke antrean penanggung jawab tanpa alur setuju/tolak.</div>
+            <strong>Laporan Dikirim</strong>
+            <div class="muted">Laporan telah diterima sistem.</div>
           </div>
         </div>
         <div class="step-row ${ack ? 'done' : ''}">
@@ -867,8 +866,8 @@
             <strong>Status "Sudah Diketahui"</strong>
             <div class="muted">${
               ack
-                ? `Ditandai oleh ${escapeHtml(record.acknowledgedBy)} pada ${escapeHtml(record.acknowledgedAt)}`
-                : 'Menunggu Guru Piket / Guru Kesiswaan / Struktural menandai sudah diketahui.'
+                ? `Ditandai oleh ${escapeHtml(record.acknowledgedBy)} (${escapeHtml(record.acknowledgedAt)})`
+                : 'Menunggu konfirmasi.'
             }</div>
           </div>
         </div>
@@ -883,7 +882,7 @@
         <div class="step-row ${piketDone ? 'done' : isRejected ? 'rejected' : ''}">
           <div class="step-icon">${piketDone ? '✓' : '1'}</div>
           <div>
-            <strong>Persetujuan Guru Piket (Urutan Bebas)</strong>
+            <strong>Persetujuan Guru Piket</strong>
             <div class="muted">${
               piketDone
                 ? `Disetujui oleh ${escapeHtml(record.approvals.guru_piket.by)} (${escapeHtml(record.approvals.guru_piket.at)})`
@@ -894,7 +893,7 @@
         <div class="step-row ${mapelDone ? 'done' : isRejected ? 'rejected' : ''}">
           <div class="step-icon">${mapelDone ? '✓' : '2'}</div>
           <div>
-            <strong>Persetujuan Guru Mapel Saat Ini (Urutan Bebas)</strong>
+            <strong>Persetujuan Guru Mapel</strong>
             <div class="muted">${
               mapelDone
                 ? `Disetujui oleh ${escapeHtml(record.approvals.guru_mapel.by)} (${escapeHtml(record.approvals.guru_mapel.at)})`
@@ -947,22 +946,22 @@
       <div class="step-row ${proofSent ? 'done' : ''}">
         <div class="step-icon">${proofSent ? '✓' : '•'}</div>
         <div>
-          <strong>Pengumpulan Bukti Hasil Aktivitas</strong>
+          <strong>Bukti Hasil Aktivitas</strong>
           <div class="muted">${
-            proofSent ? 'Bukti hasil sudah dikirimkan oleh siswa.' : `Wajib dikirim sebelum ${escapeHtml(record.deadline)}.`
+            proofSent ? 'Bukti hasil sudah dikirimkan.' : `Tenggat: ${escapeHtml(record.deadline)}.`
           }</div>
         </div>
       </div>
       <div class="step-row ${verified ? 'done' : invalid ? 'rejected' : ''}">
         <div class="step-icon">${verified ? '✓' : invalid ? '!' : '•'}</div>
         <div>
-          <strong>Verifikasi Bukti Hasil (Valid / Tidak Valid)</strong>
+          <strong>Verifikasi Bukti</strong>
           <div class="muted">${
             verified
-              ? 'Bukti dinyatakan Valid oleh peninjau.'
+              ? 'Bukti dinyatakan Valid.'
               : invalid
-              ? 'Bukti dinyatakan Tidak Valid. Dapat memicu sanksi tata tertib.'
-              : 'Menunggu pemeriksaan guru/struktural.'
+              ? 'Bukti dinyatakan Tidak Valid.'
+              : 'Menunggu verifikasi.'
           }</div>
         </div>
       </div>
@@ -1553,12 +1552,8 @@
           <div class="detail-item"><small>Peran Sistem</small><strong>${escapeHtml(role.label)}</strong></div>
         </div>
 
-        <div class="callout" style="margin-top:1rem;">
-          <strong>Wewenang Role:</strong> ${escapeHtml(role.authority)}
-        </div>
-
         <div style="margin-top:1.5rem; display:flex; gap:0.75rem;">
-          <button class="btn btn--outline" id="btn-profile-back">← Kembali ke Beranda</button>
+          <button class="btn btn--outline" id="btn-profile-back">← Kembali</button>
           <button class="btn btn--danger" id="btn-profile-logout">Log Out</button>
         </div>
       </div>
@@ -1573,20 +1568,20 @@
 
   // ======================== EVENT WIRING ========================
   document.getElementById('btn-splash-enter').addEventListener('click', () => switchScreen('login'));
-  document.getElementById('btn-back-splash').addEventListener('click', () => switchScreen('splash'));
 
   document.getElementById('login-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    const roleId = document.getElementById('login-role-select').value;
-    loginAs(roleId);
-  });
-
-  document.querySelectorAll('.quick-role-btn').forEach((btn) => {
-    btn.addEventListener('click', () => loginAs(btn.dataset.role));
-  });
-
-  globalRoleSwitcher.addEventListener('change', (e) => {
-    loginAs(e.target.value);
+    const identity = document.getElementById('login-identity').value.trim().toLowerCase();
+    const matchedRole = Object.values(DATA.roles).find(
+      (r) =>
+        r.email.toLowerCase() === identity ||
+        r.identityNumber.toLowerCase().includes(identity)
+    );
+    if (!matchedRole) {
+      showToast('Akun tidak ditemukan. Periksa kembali NIS atau email sekolah Anda.');
+      return;
+    }
+    loginAs(matchedRole.id);
   });
 
   document.getElementById('btn-topbar-profile').addEventListener('click', () => navigateTo('profile'));
@@ -1595,8 +1590,22 @@
     showToast('Anda telah keluar dari sesi.');
   });
 
+  function closeMobileMenu() {
+    sidebar.classList.remove('open');
+    if (sidebarBackdrop) sidebarBackdrop.hidden = true;
+  }
+
   document.getElementById('btn-mobile-menu').addEventListener('click', () => {
-    sidebar.classList.toggle('open');
+    const isOpen = sidebar.classList.toggle('open');
+    if (sidebarBackdrop) sidebarBackdrop.hidden = !isOpen;
+  });
+
+  if (sidebarBackdrop) {
+    sidebarBackdrop.addEventListener('click', closeMobileMenu);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMobileMenu();
   });
 
   // Start on Splash Screen

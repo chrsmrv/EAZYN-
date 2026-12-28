@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>EaZyn — Sistem Perizinan & Pencatatan Kedisiplinan Siswa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,18 +24,11 @@
       <p class="splash-kicker">Sistem Perizinan &amp; Kedisiplinan</p>
       <h1 class="splash-title">EaZyn</h1>
       <p class="splash-subtitle">
-        Kelola izin keluar kelas, izin keluar sekolah, keterlambatan, dan catatan pelanggaran dalam satu portal.
+        Portal perizinan dan pencatatan kedisiplinan siswa.
       </p>
-      <div class="splash-badges" aria-label="Kode Warna Surat">
-        <span class="pill pill--kuning">Kuning · Perizinan Biasa</span>
-        <span class="pill pill--biru">Biru · Keluar Sekolah</span>
-        <span class="pill pill--hijau">Hijau · Keterlambatan</span>
-        <span class="pill pill--merah">Merah · Pelanggaran</span>
-      </div>
       <div class="splash-actions">
         <button id="btn-splash-enter" class="btn btn--primary btn--lg">Masuk</button>
       </div>
-      <p class="splash-footer">Kelas Minat 12 Informatika 1</p>
     </div>
   </section>
 
@@ -51,16 +44,6 @@
           </div>
         </div>
         <h1 class="login-hero-title">Portal perizinan &amp; kedisiplinan sekolah.</h1>
-        <div class="login-legend">
-          <h3>Kode Surat</h3>
-          <ul>
-            <li><span class="dot dot--kuning"></span><strong>Kuning:</strong> Perizinan Biasa</li>
-            <li><span class="dot dot--biru"></span><strong>Biru:</strong> Izin Keluar Sekolah</li>
-            <li><span class="dot dot--hijau"></span><strong>Hijau:</strong> Keterlambatan</li>
-            <li><span class="dot dot--merah"></span><strong>Merah:</strong> Catatan Pelanggaran</li>
-          </ul>
-        </div>
-        <button id="btn-back-splash" class="btn btn--ghost btn--sm">← Kembali</button>
       </div>
 
       <div class="login-form-panel">
@@ -73,49 +56,21 @@
           <form id="login-form" class="form-stack">
             <div class="form-group">
               <label for="login-identity">NIS / Email Sekolah</label>
-              <input id="login-identity" type="text" value="2425026@sekolah.sch.id" placeholder="Contoh: 2425026@sekolah.sch.id" required />
+              <input id="login-identity" type="text" list="school-accounts" value="2425026@sekolah.sch.id" placeholder="NIS atau email sekolah" required />
+              <datalist id="school-accounts">
+                <option value="2425026@sekolah.sch.id">Christoff Marvell Renato (Siswa)</option>
+                <option value="ratna.sari@sekolah.sch.id">Ibu Ratna Sari, S.Pd. (Guru Piket)</option>
+                <option value="budi.santoso@sekolah.sch.id">Pak Budi Santoso, M.Pd. (Guru Mapel)</option>
+                <option value="dewi.lestari@sekolah.sch.id">Ibu Dewi Lestari, S.Pd. (Guru Kesiswaan)</option>
+                <option value="hendra.wijaya@sekolah.sch.id">Bpk. Hendra Wijaya, M.M. (Struktural)</option>
+              </datalist>
             </div>
             <div class="form-group">
               <label for="login-password">Kata Sandi</label>
               <input id="login-password" type="password" value="••••••••" placeholder="Masukkan kata sandi" required />
             </div>
-            <div class="form-group">
-              <label for="login-role-select">Peran Akun</label>
-              <select id="login-role-select">
-                <option value="siswa">Siswa — Christoff Marvell Renato (12.3)</option>
-                <option value="guru_piket">Guru Piket — Ibu Ratna Sari, S.Pd.</option>
-                <option value="guru_mapel">Guru Mapel — Pak Budi Santoso, M.Pd.</option>
-                <option value="guru_kesiswaan">Guru Kesiswaan — Ibu Dewi Lestari, S.Pd.</option>
-                <option value="struktural">Struktural — Bpk. Hendra Wijaya, M.M.</option>
-              </select>
-            </div>
             <button type="submit" class="btn btn--primary btn--block">Masuk</button>
           </form>
-
-          <div class="divider"><span>Masuk Cepat</span></div>
-
-          <div class="quick-roles" aria-label="Masuk Cepat Per Role">
-            <button type="button" class="quick-role-btn" data-role="siswa">
-              <span class="quick-role-title">Siswa</span>
-              <span class="quick-role-sub">Ajukan izin &amp; bukti</span>
-            </button>
-            <button type="button" class="quick-role-btn" data-role="guru_piket">
-              <span class="quick-role-title">Guru Piket</span>
-              <span class="quick-role-sub">Kuning &amp; Hijau</span>
-            </button>
-            <button type="button" class="quick-role-btn" data-role="guru_mapel">
-              <span class="quick-role-title">Guru Mapel</span>
-              <span class="quick-role-sub">Izin Keluar Kelas</span>
-            </button>
-            <button type="button" class="quick-role-btn" data-role="guru_kesiswaan">
-              <span class="quick-role-title">Guru Kesiswaan</span>
-              <span class="quick-role-sub">Merah &amp; Hijau</span>
-            </button>
-            <button type="button" class="quick-role-btn" data-role="struktural">
-              <span class="quick-role-title">Struktural</span>
-              <span class="quick-role-sub">Semua izin &amp; Biru</span>
-            </button>
-          </div>
         </div>
       </div>
     </div>
@@ -137,16 +92,6 @@
       </div>
 
       <div class="topbar__right">
-        <div class="role-switcher" title="Ganti akun">
-          <label for="global-role-switcher" class="role-switcher__label">Akun:</label>
-          <select id="global-role-switcher" class="role-switcher__select">
-            <option value="siswa">Siswa (Christoff Marvell)</option>
-            <option value="guru_piket">Guru Piket (Ibu Ratna Sari)</option>
-            <option value="guru_mapel">Guru Mapel (Pak Budi Santoso)</option>
-            <option value="guru_kesiswaan">Guru Kesiswaan (Ibu Dewi Lestari)</option>
-            <option value="struktural">Struktural (Bpk. Hendra Wijaya)</option>
-          </select>
-        </div>
         <button id="btn-topbar-profile" class="user-chip" type="button">
           <span id="topbar-avatar" class="avatar">CM</span>
           <span class="user-chip__meta">
@@ -158,6 +103,7 @@
     </header>
 
     <div class="app-body">
+      <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
       <!-- Sidebar Navigation -->
       <aside id="sidebar" class="sidebar" aria-label="Navigasi Utama">
         <nav id="sidebar-nav" class="sidebar__nav"></nav>
